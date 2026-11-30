@@ -9,7 +9,7 @@
 //                  inside the picture, instead of a window running on its own).
 // Timings, thresholds, cooldowns, the prediction cache and every message are
 // the desktop's. Inference runs in a Web Worker (src/test/worker.js).
-// Team feedback: the six-gesture starter model (src/test/starter_model.js) is
+// Team feedback: the three-gesture starter model (src/test/starter_model.js) is
 // the default: it loads when the tab is first opened and no model has been
 // chosen, and Load Model still picks a student's own. Each class of the loaded
 // model can be given a maze move (Turn left, Turn right, Move forward, Turn
@@ -305,7 +305,7 @@ async function loadModel() {
   } catch (e) { onModelLoadError(e.message); }
 }
 
-// The six-gesture starter model that comes with the site
+// The three-gesture starter model that comes with the site
 async function loadStarter() {
   if (st.loading) return;
   st.loading = true; st.starterTried = true;

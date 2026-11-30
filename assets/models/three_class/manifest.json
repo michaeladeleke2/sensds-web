@@ -1,0 +1,38 @@
+{
+  "name": "Starter model: three gestures",
+  "id": "three_class-8e715c52013e",
+  "source": "Kamrul_model_three_class (ViT-Base, trained 2026-04-13), weights stored as float16",
+  "classes": [
+    "idle",
+    "push",
+    "swipe_right"
+  ],
+  "weights": {
+    "file": "model.safetensors",
+    "dtype": "F16",
+    "bytes": 171624998,
+    "sha256": "8e715c52013ec87c1f4dcd154cfe1bce337438ef9df7a4a2a4bf12f55d1eaaee",
+    "parts": [
+      {
+        "file": "model.safetensors.part00",
+        "bytes": 47185920,
+        "sha256": "aba4d86cd1c479c9348bf424243b87bcf9dd2cb8ed4f4ff948fd95212f989979"
+      },
+      {
+        "file": "model.safetensors.part01",
+        "bytes": 47185920,
+        "sha256": "a761feb8ef5f1a52ef347103d5df831f8bbb14f48aa1776efe3e5a5149a3704f"
+      },
+      {
+        "file": "model.safetensors.part02",
+        "bytes": 47185920,
+        "sha256": "dbf4cc803ba9438eed62396ad6bbeb3de6000750c713a89a70662da9f6d15930"
+      },
+      {
+        "file": "model.safetensors.part03",
+        "bytes": 30067238,
+        "sha256": "9120fd79da49a7117f8eb66e13de658b60b7e0cc126afdb0a8f5cda089b16b97"
+      }
+    ]
+  }
+}

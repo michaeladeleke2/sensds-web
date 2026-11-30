@@ -1,15 +1,18 @@
-// The starter model: a six-gesture model (idle, push, swipe_down, swipe_left,
-// swipe_right, swipe_up) that ships with the site, so students can try the
-// Test tab and the Maze before training their own.
+// The starter model: a three-gesture model (idle, push, swipe_right) that
+// ships with the site, so students can try the Test tab and the Maze before
+// training their own. It replaced the six-gesture model (2026-11-30): on 92
+// recordings of idle and push it got 96% right, drawn the previous way, where
+// the six-gesture model got 32% (docs/procedures/test_model.md).
 //
-// It lives in assets/models/six_class/: config.json, preprocessor_config.json,
+// It lives in assets/models/three_class/: config.json, preprocessor_config.json,
 // and model.safetensors stored as float16 (predictions match the float32
 // original) in parts under GitHub's file size limit, listed with their sizes
 // and checksums in manifest.json. It is downloaded once, checked, and kept in
 // its own cache, so it loads again without internet (on the robot's WiFi) and
-// is not downloaded again on the next visit.
+// is not downloaded again on the next visit. assets/models/six_class/ stays on
+// the site for desktop builds from before the change, which download it.
 
-const BASE = new URL('../../assets/models/six_class/', import.meta.url);
+const BASE = new URL('../../assets/models/three_class/', import.meta.url);
 const CACHE_PREFIX = 'sensds-starter-model-';
 
 async function sha256(bytes) {

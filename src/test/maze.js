@@ -2,8 +2,8 @@
 // recursive-backtracker maze, a player that turns with swipes and moves
 // forward with a push, 1-3 stars by move count.
 // Team feedback: each class of the loaded model can be given any move
-// (MAZE_ACTIONS), so a model with other classes, such as the six-gesture
-// starter model's swipe_up and swipe_down, can drive the maze too.
+// (MAZE_ACTIONS), so a model with other classes, such as swipe_up and
+// swipe_down, can drive the maze too.
 
 export const N = 1, E = 2, S = 4, W = 8;
 export const OPP = { [N]: S, [S]: N, [E]: W, [W]: E };

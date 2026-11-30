@@ -128,24 +128,27 @@ test('safetensors: float16 and bfloat16 tensors are read as float32', () => {
   assert.deepEqual([...f32.tensors.get('w').data], [1.5, -3]);
 });
 
-test('the starter model shipped with the site is complete and matches its manifest', async () => {
+test('the starter models shipped with the site are complete and match their manifests', async () => {
   const { readFileSync, statSync } = await import('node:fs');
   const { createHash } = await import('node:crypto');
-  const dir = new URL('../assets/models/six_class/', import.meta.url);
-  const man = JSON.parse(readFileSync(new URL('manifest.json', dir)));
-  const config = JSON.parse(readFileSync(new URL('config.json', dir)));
-  assert.deepEqual(Object.values(config.id2label), man.classes);
-  let total = 0;
-  const whole = createHash('sha256');
-  for (const p of man.weights.parts) {
-    const b = readFileSync(new URL(p.file, dir));
-    assert.ok(statSync(new URL(p.file, dir)).size < 50 * 1024 * 1024, `${p.file} under GitHub's 50 MB warning`);
-    assert.equal(b.length, p.bytes);
-    assert.equal(createHash('sha256').update(b).digest('hex'), p.sha256);
-    whole.update(b); total += b.length;
+  // The starter model, and the previous one kept for older desktop builds
+  for (const folder of ['three_class', 'six_class']) {
+    const dir = new URL(`../assets/models/${folder}/`, import.meta.url);
+    const man = JSON.parse(readFileSync(new URL('manifest.json', dir)));
+    const config = JSON.parse(readFileSync(new URL('config.json', dir)));
+    assert.deepEqual(Object.values(config.id2label), man.classes);
+    let total = 0;
+    const whole = createHash('sha256');
+    for (const p of man.weights.parts) {
+      const b = readFileSync(new URL(p.file, dir));
+      assert.ok(statSync(new URL(p.file, dir)).size < 50 * 1024 * 1024, `${p.file} under GitHub's 50 MB warning`);
+      assert.equal(b.length, p.bytes);
+      assert.equal(createHash('sha256').update(b).digest('hex'), p.sha256);
+      whole.update(b); total += b.length;
+    }
+    assert.equal(total, man.weights.bytes);
+    assert.equal(whole.digest('hex'), man.weights.sha256);
   }
-  assert.equal(total, man.weights.bytes);
-  assert.equal(whole.digest('hex'), man.weights.sha256);
 });
 
 // ── previous spectrogram (starter model) ──
