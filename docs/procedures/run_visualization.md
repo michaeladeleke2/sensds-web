@@ -5,7 +5,7 @@
 1. Plug in the radar board. Close SensDSv2 and any other program using it.
 2. Start the local server as in the Mac or Windows steps below and open `http://localhost:8000/` in Chrome or Edge.
 3. Click **Connect Radar** and choose the Infineon port in the browser's list.
-4. The status line shows "Radar found: BGT60TR13C, firmware 2.9.0", then "Radar streaming" with a frame count. The spectrogram scrolls at 10 frames per second.
+4. The status line shows "Radar found: BGT60TR13C, firmware 2.9.0", then "Radar streaming" with a frame count. The spectrogram scrolls at about 26 frames per second (a frame is 128 chirps of 0.3 ms).
 5. Click **Disconnect Radar** to stop. The radar is stopped and reset as the SDK does it.
 
 If the page falls behind for a moment (for example while a game is running) and

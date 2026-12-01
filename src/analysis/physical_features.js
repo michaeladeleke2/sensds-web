@@ -18,6 +18,8 @@ export const F_CENTER = (F_START + F_END) / 2;
 export const WAVELENGTH = C / F_CENTER;
 export const CHIRP_REP_S = 0.0003;               // the radar's chirp spacing now (was 0.0002)
 export const PRF = 1.0 / CHIRP_REP_S;
+// Seconds per frame for folders recorded before frame_repetition_time_s =
+// num_chirps x chirp (2026-12-01); capture_info.json records it since then.
 export const FRAME_S = 0.10;
 export const MAX_VELOCITY = PRF * WAVELENGTH / 4;
 // The Doppler axis edge, m/s, for a chirp spacing in seconds
@@ -128,8 +130,8 @@ function chirpSpectrum(cube, base, nSample, fftSize, rwin, re, im) {
   fft(re, im);
 }
 
-// frame_series(cube, chirp_rep_s): per-frame physical quantities.
-export function frameSeries(cube, shape, chirpRepS = CHIRP_REP_S) {
+// frame_series(cube, chirp_rep_s, frame_s): per-frame physical quantities.
+export function frameSeries(cube, shape, chirpRepS = CHIRP_REP_S, frameS = FRAME_S) {
   const [nFrame, nAnt, nChirp, nSample] = shape;
   const fftSize = nSample * RANGE_FFT_MULT, nBins = fftSize / 2, dfft = nChirp * DOPPLER_FFT_MULT;
   const { rwin, dwin } = windows(nSample, nChirp);
@@ -216,9 +218,9 @@ export function frameSeries(cube, shape, chirpRepS = CHIRP_REP_S) {
   }
 
   const radial = new Float64Array(nFrame), accel = new Float64Array(nFrame);
-  for (let f = 1; f < nFrame; f++) { radial[f] = (rangeM[f] - rangeM[f - 1]) / FRAME_S; accel[f] = (velocity[f] - velocity[f - 1]) / FRAME_S; }
+  for (let f = 1; f < nFrame; f++) { radial[f] = (rangeM[f] - rangeM[f - 1]) / frameS; accel[f] = (velocity[f] - velocity[f - 1]) / frameS; }
   return {
-    time_s: Float64Array.from({ length: nFrame }, (_, i) => i * FRAME_S),
+    time_s: Float64Array.from({ length: nFrame }, (_, i) => i * frameS),
     range_m: rangeM,
     velocity_ms: velocity,
     speed_ms: velocity.map(Math.abs),
@@ -246,8 +248,8 @@ function span(s) {
   return Number.isFinite(hi) ? hi - lo : 0.0;
 }
 
-// summarize(series)
-export function summarize(s) {
+// summarize(series, frame_s)
+export function summarize(s, frameS = FRAME_S) {
   const rng = s.range_m, vel = s.velocity_ms, n = rng.length;
   const absVel = vel.map(Math.abs), absRad = s.radial_speed_ms.map(Math.abs), absAcc = s.accel_ms2.map(Math.abs);
   const movingIdx = [];
@@ -280,14 +282,14 @@ export function summarize(s) {
     doppler_spread_ms: mean(s.doppler_spread_ms),
     doppler_spread_max_ms: maxOf(s.doppler_spread_ms),
     direction_changes: directionChanges,
-    motion_duration_s: movingIdx.length * FRAME_S,
+    motion_duration_s: movingIdx.length * frameS,
     energy_peak: maxOf(s.energy),
     energy_mean: mean(s.energy),
     n_frames: n,
   };
 }
 
-export function extract(cube, shape, { chirpRepS = CHIRP_REP_S } = {}) {
-  const series = frameSeries(cube, shape, chirpRepS);
-  return { summary: summarize(series), series };
+export function extract(cube, shape, { chirpRepS = CHIRP_REP_S, frameS = FRAME_S } = {}) {
+  const series = frameSeries(cube, shape, chirpRepS, frameS);
+  return { summary: summarize(series, frameS), series };
 }

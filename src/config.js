@@ -2,9 +2,18 @@
 // passes to the Radar SDK 3.6.4, copied as literals (SensDSv2 is a read only
 // reference and is never imported). Plus the values the SDK derives from them.
 
+// A frame lasts its chirps: frame_repetition_time_s = num_chirps x
+// chirp_repetition_time_s (team rule, 2026-12-01; it was 0.1 s, 10 frames per
+// second). 128 x 0.3 ms = 38.4 ms, about 26 frames per second; the previous
+// chirp (Test tab) gives 128 x 0.2 ms = 25.6 ms, about 39.
+export const frameTimeFor = (chirpS, numChirps = 128) => Math.round(numChirps * chirpS * 1e9) / 1e9;
+// Recordings made before the rule (no frame_repetition_time_s in their
+// capture_info.json) ran at 0.1 s per frame.
+export const FRAME_S_BEFORE = 0.1;
+
 export const SENSDS_CONFIG = Object.freeze({
   // Sequence (cfg_simo_seq.json)
-  frame_repetition_time_s: 0.10,
+  frame_repetition_time_s: frameTimeFor(0.0003),        // 0.0384
   // chirp_repetition_time_s: 0.0002,
   chirp_repetition_time_s: 0.0003,
   num_chirps: 128,

@@ -3,15 +3,19 @@
 
 import { roundHalfEven } from '../dsp/doppler_live.js';
 import { CHIRP_REP_S } from '../analysis/physical_features.js';
+import { SENSDS_CONFIG } from '../config.js';
 
 export const GESTURES = ['push', 'swipe_left', 'swipe_right', 'swipe_up', 'swipe_down', 'idle'];
 export const DEFAULTS = { numSamples: 10, duration: 3.0, delay: 3 };
 export const LIMITS = { numSamples: [1, 100], duration: [1.0, 10.0], delay: [1, 10] };
 
-// num_frames = max(1, round(duration_s / 0.15)), Python's round (half to even).
-// The 0.15 is SensDSv2's own constant: with 0.1 s frames a "3 s" sample is
-// 20 frames, about 2 s of radar. Kept as is so web and desktop samples match.
-export const numFramesFor = durationS => Math.max(1, roundHalfEven(durationS / 0.15));
+// num_frames = max(1, round(duration_s / 0.15 * 0.1 / 0.0384)), Python's round
+// (half to even). With 0.1 s frames SensDSv2 took round(duration_s / 0.15):
+// a "3 s" sample was 20 frames, about 2 s of radar. Frames are 38.4 ms now
+// (src/config.js), so the same 2 s is 52 frames (team: "52 frames instead of
+// 20"). The count does not change with the chirp: with the previous chirp's
+// 25.6 ms frames 52 frames are 1.3 s. Web and desktop samples match.
+export const numFramesFor = durationS => Math.max(1, roundHalfEven(durationS / 0.15 * 0.1 / SENSDS_CONFIG.frame_repetition_time_s));
 
 // CaptureWorker gives up on a sample after duration_s * 3 seconds.
 export const captureTimeoutMs = durationS => durationS * 3 * 1000;
@@ -40,7 +44,9 @@ export const timestamp = (d = new Date()) =>
 // Python writes floats with a decimal point (-20.0), so jet_vmin is formatted by hand.
 // chirp_repetition_time_s is the radar's chirp spacing, so the Analysis tab
 // reads the raw samples' Doppler velocities on the right scale.
-export function captureInfoJson(jetVmin, when = new Date(), chirpRepS = CHIRP_REP_S) {
+// frame_repetition_time_s: seconds per frame, for the Analysis tab's times
+// and speeds (folders without it were recorded at 0.1 s).
+export function captureInfoJson(jetVmin, when = new Date(), chirpRepS = CHIRP_REP_S, frameS = SENSDS_CONFIG.frame_repetition_time_s) {
   const f = v => (Number.isInteger(v) ? v.toFixed(1) : String(v));
   return '{\n' +
     '  "spectrogram_method": "infineon",\n' +
@@ -48,6 +54,7 @@ export function captureInfoJson(jetVmin, when = new Date(), chirpRepS = CHIRP_RE
     '  "velocity_flipped": true,\n' +
     `  "updated": "${timestamp(when)}",\n` +
     `  "chirp_repetition_time_s": ${f(chirpRepS)},\n` +
+    `  "frame_repetition_time_s": ${f(frameS)},\n` +
     `  "jet_vmin": ${f(jetVmin)}\n` +
     '}';
 }

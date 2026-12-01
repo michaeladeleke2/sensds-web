@@ -28,7 +28,7 @@ Chrome or Edge on a computer, with the radar connected.
      turn, push and swipe up move forward, swipe down turns around, idle does nothing; the browser
      remembers changes for that model's set of gestures. Pick a difficulty, set the minimum
      confidence (0.55), click **Start Maze**, and reach the star. Each move starts with a countdown
-     (3, 2, 1, shown big over the maze and in the bar); at **GO!** do one gesture: the next 20 frames
+     (3, 2, 1, shown big over the maze and in the bar); at **GO!** do one gesture: the next 52 frames
      (2 s) are captured, the model reads them, the robot moves, and the next countdown starts.
 5. Leaving the Test tab stops a running game.
 
@@ -36,11 +36,11 @@ Chrome or Edge on a computer, with the radar connected.
 
 - Model input: reference spectrogram, 400 x 300 training image, the model's own image processor
   settings, softmax. Changed with the desktop (team feedback): the model sees as many frames as the
-  Collect tab records for a sample (round(duration / 0.15): 20 for "3 s", about 2 s of radar, which
-  is also what the starter model was trained on), where both used to take the last 30.
+  Collect tab records for a sample (52 for "3 s", 2 s of radar at 38.4 ms a frame; 20 at the
+  earlier 0.1 s a frame), where both used to take the last 30.
 - RoboSoccer: a prediction every 20 ticks (33 ms); 4 s cooldown after a gesture, 3 s after idle or
   low confidence; the frame buffer is cleared after each; a confident result (80%+) is reused for
-  2 ticks. Maze (changed with the desktop, team feedback): a 3 s countdown, then the next 20 frames
+  2 ticks. Maze (changed with the desktop, team feedback): a 3 s countdown, then the next 52 frames
   from GO!, instead of a check every 45 ticks on whatever the last 3 s held.
 - Minimum gap between predictions: 0.3 s with a GPU, 1.5 s on CPU.
 - The difficulty buttons read 4×5 / 5×7 / 7×9 but build 3×4 / 4×5 / 5×7 mazes; this is the desktop's
@@ -101,7 +101,9 @@ Chrome or Edge on a computer, with the radar connected.
   show the previous speed range (+/-6.17 m/s, 1.5 times the current one), Collect saves the chirp in
   `capture_info.json` and warns before mixing chirps in one folder, and Analysis draws each recording
   with its own chirp's speed range. It is off again after a reload. Not tested with the radar yet.
-- What the model sees: as many frames as a Collect sample of the same duration (20 for "3 s", about
-  2 s of radar; the starter model's training pictures were 20 frames too). **Try a Gesture** captures
-  that many after the click; the **Maze** counts down and captures 20 from GO!, so the whole gesture
-  is in the picture; RoboSoccer reads the last 20.
+- What the model sees: as many frames as a Collect sample of the same duration (52 for "3 s", 2 s
+  of radar at 38.4 ms a frame, 1.3 s with the previous chirp's 25.6 ms frames). **Try a Gesture**
+  captures that many after the click; the **Maze** counts down and captures 52 from GO!, so the
+  whole gesture is in the picture; RoboSoccer reads the last 52. The starter model's own training
+  pictures were made before frames were num_chirps x chirp long (20 frames of 0.1 s); how well it
+  does on 52 frames has not been checked with the radar yet.

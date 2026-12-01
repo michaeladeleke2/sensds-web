@@ -40,7 +40,7 @@ async function runFeatures(items) {
     let cube;
     try { cube = await load(s); } catch (e) { self.postMessage({ type: 'error', message: `Could not read ${s.name}:\n${e.message}` }); return; }
     if (!cube) continue;
-    const { summary, series } = extract(cube.data, cube.shape, { chirpRepS: s.chirpRepS });
+    const { summary, series } = extract(cube.data, cube.shape, { chirpRepS: s.chirpRepS, frameS: s.frameS });
     out.push({ index: i, summary, series });
   }
   if (!out.length) { self.postMessage({ type: 'error', message: 'No usable raw samples found.' }); return; }

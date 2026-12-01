@@ -31,11 +31,12 @@ import { JET_LUT_BYTES, lutIndex } from '../viz/jet.js';
 import { referenceRgb } from '../collect/training_image.js';
 import { axisTicks } from '../viz/ticks.js';
 import { subscribeFrames } from './radar_session.js';
-import { currentJetVmin, onReduceNoiseChange, getRangeSettings, setRangeSettings, onRangeSettingsChange, rangeMode, RANGE_MAX_M, currentMaxSpeed, onRadarChirpChange } from './settings.js';
+import { currentJetVmin, onReduceNoiseChange, getRangeSettings, setRangeSettings, onRangeSettingsChange, rangeMode, RANGE_MAX_M, currentMaxSpeed, currentFrameS, onRadarChirpChange } from './settings.js';
 import { fitCurve, snapToPeak, autoTrace, cleanTrace, findPeaks, peakStart, MODEL_SINUSOID, MODEL_DAMPED, MODEL_EXP, MODEL_LABELS } from '../curvefit/fit.js';
 import { explainFit, explainPeaks } from '../curvefit/explain.js';
 
-const FPS = 10;
+// Frames per second of the radar (num_chirps x chirp per frame, src/config.js)
+const fps = () => 1 / currentFrameS();
 const REDRAW_MS = 200;
 const REBUILD_MS = 300;
 // The reference script's velocity axis, +/-4.112380411522634 m/s, or 1.5 times
@@ -56,7 +57,7 @@ const visible = () => !pane.hidden;
 const st = {
   kind: 'doppler',           // the picture: 'doppler' (speed) or 'range' (distance)
   window: 5,                 // seconds of history
-  width: 50,                 // frames (columns) in the window
+  width: 192,                // frames (columns) in the window (set by rebuild)
   proc: null,               // LiveProcessorClient (worker)
   rangeProc: null,          // RangeMapClient (worker)
   raw: [],                   // raw antenna-0 frames, one window's worth
@@ -99,7 +100,7 @@ function axis() {
 
 // ══════════════ live buffer ══════════════
 function rebuild() {
-  st.width = Math.max(2, Math.round(st.window * FPS));
+  st.width = Math.max(2, Math.round(st.window * fps()));
   st.raw = [];
   st.liveSpec = null;
   if (st.kind === 'range') {
@@ -638,7 +639,8 @@ export function initCurveFit() {
 
   onReduceNoiseChange(() => { setImageFromSpec(st.shownSpec); draw(); });
   // Another chirp changes the speed axis: a frozen picture from the other one is let go
-  onRadarChirpChange(() => { if (st.frozen) resume(); clearTrace(true); draw(); });
+  // A new chirp has a new speed range and frame rate: start the window over
+  onRadarChirpChange(() => { if (st.frozen) resume(); clearTrace(true); rebuild(); });
   new ResizeObserver(() => { draw(); drawFit(); }).observe($('cfPlotWrap'));
   new ResizeObserver(drawFit).observe(fitCanvas);
   renderFreqInputs();

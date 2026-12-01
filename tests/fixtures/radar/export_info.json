@@ -1,17 +1,17 @@
 {
   "sdk_version": "3.6.4+4b4a6245",
   "sensor": "BGT60TR13C",
-  "board_uuid": "00323353-4e39-4b4a-3138-303331303331",
+  "board_uuid": "00323253-5247-3541-3139-303439303333",
   "firmware": {
     "description": "Radar Baseboard MCU7 (MCU B)",
     "version_major": "2",
-    "version_minor": "9",
+    "version_minor": "6",
     "version_build": "0",
-    "extended_version": "2.9.0"
+    "extended_version": "2.6.0-dirty"
   },
-  "date": "2026-10-19",
+  "date": "2026-12-01",
   "config": {
-    "frame_repetition_time_s": 0.1,
+    "frame_repetition_time_s": 0.0384,
     "chirp_repetition_time_s": 0.0003,
     "num_chirps": 128,
     "tdm_mimo": false,

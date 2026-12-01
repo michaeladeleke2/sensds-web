@@ -16,8 +16,15 @@ const bytes = name => new Uint8Array(readFileSync(new URL(name, FIX)));
 const f64 = name => { const b = readFileSync(new URL(name, FIX)); return new Float64Array(b.buffer, b.byteOffset, b.byteLength / 8); };
 const ref = f64('spectrogram_20x512.f64');
 
-test('frame count per duration matches round(duration / 0.15) as SensDSv2 computes it', () => {
-  for (const [d, n] of Object.entries(meta.num_frames)) assert.equal(numFramesFor(Number(d)), n, `duration ${d}`);
+test('frame count per duration: round(duration / 0.15 * 0.1 / 0.0384), 52 for "3 s"', () => {
+  // The same seconds of radar as SensDSv2's round(duration / 0.15) at 0.1 s a
+  // frame (meta.json), at 38.4 ms a frame. Values from Python's round (half to
+  // even), as SensDSv2 computes them.
+  const expected = { '1.0': 17, '1.5': 26, '2.0': 35, '2.5': 43, '3.0': 52, '3.5': 61, '4.0': 69, '4.5': 78, '5.0': 87, '5.5': 95, '6.0': 104, '6.5': 113, '7.0': 122, '7.5': 130, '8.0': 139, '8.5': 148, '9.0': 156, '9.5': 165, '10.0': 174, '2.3': 40, '2.25': 39, '0.2': 3 };
+  assert.deepEqual(Object.keys(expected).sort(), Object.keys(meta.num_frames).sort());
+  for (const [d, n] of Object.entries(expected)) assert.equal(numFramesFor(Number(d)), n, `duration ${d}`);
+  // the same time span as before, to within the rounding of each (half a frame)
+  for (const [d, n] of Object.entries(meta.num_frames)) assert.ok(Math.abs(expected[d] * 0.0384 - n * 0.1) <= 0.05 + 0.0192 + 1e-9, `duration ${d}`);
 });
 
 test('compute_recorded on a 20-frame capture matches the reference', () => {
@@ -85,7 +92,8 @@ test('sample numbering, counting and file names follow the desktop', () => {
 
 test('capture_info.json matches json.dump(indent=2) and mismatch messages', () => {
   const json = captureInfoJson(-20, new Date(2026, 9, 5, 9, 4, 7));
-  assert.equal(json, '{\n  "spectrogram_method": "infineon",\n  "renderer": "reference",\n  "velocity_flipped": true,\n  "updated": "2026-10-05 09:04:07",\n  "chirp_repetition_time_s": 0.0003,\n  "jet_vmin": -20.0\n}');
+  assert.equal(json, '{\n  "spectrogram_method": "infineon",\n  "renderer": "reference",\n  "velocity_flipped": true,\n  "updated": "2026-10-05 09:04:07",\n  "chirp_repetition_time_s": 0.0003,\n  "frame_repetition_time_s": 0.0384,\n  "jet_vmin": -20.0\n}');
+  assert.equal(JSON.parse(captureInfoJson(-20, new Date(), 0.0002, 0.0256)).frame_repetition_time_s, 0.0256);
   const info = JSON.parse(json);
   assert.equal(captureMismatch(true, info, -20), '');
   assert.match(captureMismatch(true, info, -50), /Reduce noise setting was different/);

@@ -1,7 +1,7 @@
 // The Collect tab of SensDSv2 (ui/collect_tab.py CollectTab + CaptureWorker),
 // Infineon SDK method. Per sample:
 //   1. count down `delay` seconds, one per second,
-//   2. take the next round(duration / 0.15) radar frames (frames that arrive
+//   2. take the next numFramesFor(duration) radar frames (52 for "3 s"; frames that arrive
 //      during the countdown are not kept); give up after duration * 3 s,
 //   3. spectrogram = compute_recorded(frames, antenna 0) (reference_spectrogram),
 //   4. save sample_NNN.npy (spectrogram, float64), sample_NNN_raw.npy (frames,
@@ -17,6 +17,7 @@ import {
   sampleStem, captureInfoJson, captureMismatch,
 } from '../collect/capture.js';
 import { writeNpy } from '../io/npy.js';
+import { frameTimeFor } from '../config.js';
 import { encodePngRgb } from '../io/png.js';
 import {
   canChooseFolder, rememberedFolder, chooseFolder, ensureWritable,
@@ -112,7 +113,7 @@ async function onSampleDone(spectrogram, frames) {
   await writeFile(batch.saveDir, `${stem}.png`, await encodePngRgb(img.rgb, img.width, img.height));
   // The chirp the radar ran (the Test tab can switch it to the previous one)
   const chirpS = radarChirpRunning() === 'previous' ? CHIRP_PREVIOUS_S : CHIRP_CURRENT_S;
-  try { await writeFile(batch.saveDir, CAPTURE_INFO, captureInfoJson(jetVmin, new Date(), chirpS)); } catch { /* never let bookkeeping lose a capture */ }
+  try { await writeFile(batch.saveDir, CAPTURE_INFO, captureInfoJson(jetVmin, new Date(), chirpS, frameTimeFor(chirpS))); } catch { /* never let bookkeeping lose a capture */ }
 
   $('previewPlaceholder').hidden = true;
   preview.draw(spectrogram, n, BINS, jetVmin, maxSpeedFor(chirpS));

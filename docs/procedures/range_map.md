@@ -15,7 +15,7 @@ only the chosen antenna). The scripts assume 2 MHz sampling, the radar now
 samples at 1 MHz; the sample rate cancels out of the range axis, so 0 to 3.48 m
 holds for both.
 
-The time window slider sets the live history (10 frames a second), and
+The time window slider sets the live history (about 26 frames a second, 39 with the previous chirp), and
 **Reduce noise** sets the colour floor (jet_vmin), as in the Doppler view.
 
 ## Distance shown

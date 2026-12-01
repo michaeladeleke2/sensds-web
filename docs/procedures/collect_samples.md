@@ -33,9 +33,13 @@ highest sample already in the folder.
 
 ## Things that match the desktop on purpose
 
-- Frames per sample = round(duration / 0.15), so "3 s" is 20 frames (2 s of radar at
-  10 frames per second). This is SensDSv2's own rule; kept so web and desktop samples
-  have the same size.
+- Frames per sample = round(duration / 0.15 x 0.1 / 0.0384), so "3 s" is 52 frames, 2 s of
+  radar at 38.4 ms a frame. A frame lasts its chirps (frame_repetition_time_s = num_chirps x
+  chirp_repetition_time_s = 128 x 0.3 ms, about 26 frames per second; changed 2026-12-01 from
+  0.1 s, when "3 s" was round(duration / 0.15) = 20 frames, the same 2 s). The count does not
+  change with the previous chirp (25.6 ms frames, so 1.3 s). The desktop uses the same rule.
+- `capture_info.json` records `frame_repetition_time_s`; the Analysis tab reads times and speeds
+  with it, and takes 0.1 s for folders without it (recorded before the change).
 - A sample that does not get its frames within 3 x duration is skipped.
 - Reduce noise is shared with the Visualize tab and changes the saved PNGs. Keep it
   the same for a whole dataset; the tab warns if a folder's samples were made differently.

@@ -3,7 +3,7 @@
 //                  which gesture was really done,
 //   RoboSoccer     the robot drives on; every 20 ticks the last frames are
 //                  classified; swipes turn 30 deg, a push gives a speed burst,
-//   Maze Game      a countdown (3, 2, 1, GO!), then the next 20 frames are
+//   Maze Game      a countdown (3, 2, 1, GO!), then the next 52 frames are
 //                  captured and classified, and the robot moves; then the
 //                  next countdown (team feedback: the gesture always falls
 //                  inside the picture, instead of a window running on its own).
@@ -14,10 +14,10 @@
 // chosen, and Load Model still picks a student's own. Each class of the loaded
 // model can be given a maze move (Turn left, Turn right, Move forward, Turn
 // around, Do nothing), remembered in this browser for that set of classes.
-// The model is shown 20 frames, as many as a Collect sample of "3 s" holds
-// (numFramesFor), which is also what the starter model was trained on: Try a
+// The model is shown 52 frames (2 s at 38.4 ms a frame), as many as a Collect
+// sample of "3 s" holds (numFramesFor; it was 20 at 0.1 s a frame): Try a
 // Gesture takes numFramesFor(duration) frames as Collect does, RoboSoccer and
-// the Maze 20.
+// the Maze 52.
 // "Previous radar chirp" reprograms the radar with the chirp the starter
 // model's recordings were made with (0.2 ms; settings.js, radar_session.js);
 // the previous spectrogram then needs no speed stretch.
@@ -26,7 +26,7 @@
 // model, off for a student's own; src/test/previous_picture.js).
 
 import { subscribeFrames } from './radar_session.js';
-import { currentJetVmin, setRadarChirp, getRadarChirp, onRadarChirpChange, CHIRP_CURRENT_S, CHIRP_PREVIOUS_S } from './settings.js';
+import { currentJetVmin, currentFrameS, setRadarChirp, getRadarChirp, onRadarChirpChange, CHIRP_CURRENT_S, CHIRP_PREVIOUS_S } from './settings.js';
 import { radarChirpRunning } from './radar_session.js';
 import { recordPrediction, announceModel, gameEvent } from './predictions.js';
 import { Maze, MAZE_ACTIONS, defaultMazeAction } from '../test/maze.js';
@@ -38,8 +38,11 @@ import { chooseModelFolder } from './model_folder.js';
 // ── constants (test_tab.py) ──
 const ROBOT_R = 14, BALL_R = 8, TRAIL_MAX = 40, TICK_MS = 33, INFER_EVERY = 20;
 const PRED_CACHE_CONF = 0.8, PRED_CACHE_FRAMES = 2;
-const MODEL_FRAMES = numFramesFor(3.0);                // 20 frames, a Collect sample of "3 s"
-const MAZE_COUNTDOWN_S = 3, FRAME_S = 0.1;
+const MODEL_FRAMES = numFramesFor(3.0);                // 52 frames, a Collect sample of "3 s"
+const MAZE_COUNTDOWN_S = 3;
+// The live buffer: 5 s of frames at the previous chirp's 39 per second (it was
+// deque(maxlen=50), 5 s at 10 per second), more than one 52-frame picture
+const BUF_FRAMES = 200;
 const BASE_SPEED = 2.0, PUSH_BURST = 20, PUSH_BURST_TICKS = 10, SINGLE_PUSH_PX = 40, SINGLE_PUSH_STEPS = 20;
 const DIFFICULTY_SIZES = [[3, 4], [4, 5], [5, 7]];      // Easy, Medium, Hard (as the desktop builds them)
 const MODE_SINGLE = 0, MODE_RS = 1, MODE_MAZE = 2;
@@ -76,7 +79,7 @@ const minInferGapMs = () => (st.backend === 'webgpu' || st.backend === 'webgl' ?
 subscribeFrames(cube => {
   const a0 = cube.slice(0, N_CHIRP * N_SAMPLE);      // reference_spectrogram uses antenna 0
   st.frameBuf.push(a0);
-  if (st.frameBuf.length > 50) st.frameBuf.shift();  // deque(maxlen=50)
+  if (st.frameBuf.length > BUF_FRAMES) st.frameBuf.shift();
   if (st.capturing) {
     st.captureFrames.push(a0);
     if (st.captureFrames.length >= st.captureTarget) captureDone();
@@ -423,7 +426,7 @@ function startCapture() {
   $('captureBtn').disabled = true;
   setStatus('🔴 Capturing… do your gesture now!', '#c0392b');
   clearTimeout(st.captureTimer);
-  st.captureTimer = setTimeout(captureDone, st.captureTarget * FRAME_S * 3000 + 2000);   // the radar stopped
+  st.captureTimer = setTimeout(captureDone, st.captureTarget * currentFrameS() * 3000 + 2000);   // the radar stopped
 }
 function captureDone() {
   if (!st.capturing) return;
@@ -519,12 +522,12 @@ function onMazeTick() {
     const left = (st.mazePhaseEnd - now) / 1000;
     if (left <= 0) {
       st.mazePhase = 'capture'; st.mazeFrames = [];
-      st.mazePhaseEnd = now + MODEL_FRAMES * FRAME_S * 3000 + 2000;     // the radar stopped
+      st.mazePhaseEnd = now + MODEL_FRAMES * currentFrameS() * 3000 + 2000;     // the radar stopped
     } else { gestureBar('countdown', Math.ceil(left)); setMazeOverlay('countdown', Math.ceil(left)); return; }
   }
   if (st.mazePhase === 'capture') {
     if (now > st.mazePhaseEnd) { setStatus('⚠️ No radar frames. Is the radar connected?', '#c0392b'); mazeCountdown(); return; }
-    gestureBar('capture', Math.max(0, MODEL_FRAMES - st.mazeFrames.length) * FRAME_S); setMazeOverlay('go');
+    gestureBar('capture', Math.max(0, MODEL_FRAMES - st.mazeFrames.length) * currentFrameS()); setMazeOverlay('go');
   } else if (st.mazePhase === 'reading') { gestureBar('reading'); setMazeOverlay('reading'); }
 }
 function mazeReset() {

@@ -21,7 +21,7 @@ import {
   sfctlCommand, readCommand, decodeChipId, REG_CHIP_ID, REG_MAIN,
   configurationSequence, applySliceSize, softResetCommand, readoutAddress,
 } from './registers.js';
-import { REGISTERS } from './registers_tr13c.js';
+import { REGISTERS, EXPORT_INFO } from './registers_tr13c.js';
 import { SENSDS_CONFIG, deriveAcquisition } from '../config.js';
 import { frameBytesToCube } from '../frame/unpack.js';
 
@@ -35,17 +35,23 @@ export { FrameAcquisitionFailed, FifoOverflow, FrameSizeNotSupported } from '../
 
 // The register list for a chirp: 'current' (the change note) or 'previous'
 // (the 0.2 ms chirp, src/avian/registers_tr13c_previous.js, loaded on demand).
-// Both lists have the same frame size, so nothing else changes.
+// Both lists have the same frame size; the frame time differs (num_chirps x
+// chirp: 38.4 or 25.6 ms), which only sizes the frame queue (frameTimeFor).
 export async function registersFor(chirp) {
   if (chirp !== 'previous') return REGISTERS;
   return (await import('./registers_tr13c_previous.js')).REGISTERS;
 }
+export async function frameTimeOf(chirp) {
+  if (chirp !== 'previous') return EXPORT_INFO.config.frame_repetition_time_s;
+  return (await import('./registers_tr13c_previous.js')).EXPORT_INFO.config.frame_repetition_time_s;
+}
 
 export class RadarDevice {
-  constructor(port, { log = () => {}, registers = REGISTERS } = {}) {
+  constructor(port, { log = () => {}, registers = REGISTERS, frameS = SENSDS_CONFIG.frame_repetition_time_s } = {}) {
     this.port = port;
     this.log = log;
     this.baseRegisters = registers;
+    this.frameS = frameS;
     this.acq = deriveAcquisition(SENSDS_CONFIG);
     this.link = null;
     this.started = false;
@@ -95,7 +101,7 @@ export class RadarDevice {
     // held up for longer (another app taking the CPU, a screen share), so the
     // queue and pool here hold the 10 s of whole frames the SDK intends.
     const slicesPerFrame = Math.ceil(frameBytes / sliceBytes);
-    const queueSize = frameQueueSize(SENSDS_CONFIG.frame_repetition_time_s) * slicesPerFrame;
+    const queueSize = frameQueueSize(this.frameS) * slicesPerFrame;
     this.pool = new FramePool(queueSize + 1);
     this.reader = new RawFrameReader(frameBytes, { maxCount: queueSize, pool: this.pool });
     const assembler = new SliceAssembler(sliceBytes, {
@@ -147,8 +153,9 @@ export class RadarDevice {
   }
 
   // Another register list (the other chirp): acquisition restarted with it
-  async useRegisters(registers) {
+  async useRegisters(registers, frameS = this.frameS) {
     this.baseRegisters = registers;
+    this.frameS = frameS;
     if (this.started) await this.restart();
   }
 

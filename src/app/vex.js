@@ -9,8 +9,8 @@
 //   other class send nothing. Five failed drive commands in a row mean the
 //   robot is gone.
 // The model is shown as many frames as the Collect tab records for a sample
-// (numFramesFor: 20 for "3 s"): Single Command captures that many for its
-// duration, RoboSoccer reads the last 20, as the Test tab does.
+// (numFramesFor: 52 for "3 s"): Single Command captures that many for its
+// duration, RoboSoccer reads the last 52, as the Test tab does.
 // The prediction cache, minimum gap between inferences, messages and log are
 // the desktop's. Inference uses the Test tab's worker (a separate copy).
 //
@@ -84,7 +84,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 subscribeFrames(cube => {
   const a0 = cube.slice(0, N_CHIRP * N_SAMPLE);
   st.frameBuf.push(a0);
-  if (st.frameBuf.length > 50) st.frameBuf.shift();          // deque(maxlen=50): 5 s, more than one 3 s epoch
+  if (st.frameBuf.length > 200) st.frameBuf.shift();         // 5 s at up to 39 frames/s, more than one 52-frame picture
   if (st.capturing) {
     st.captureFrames.push(a0);
     if (st.captureFrames.length >= st.captureTarget) singleCaptureDone();
@@ -260,7 +260,7 @@ async function onStop() {
   log('Stopped.');
 }
 
-const MODEL_FRAMES = numFramesFor(3.0);                // 20 frames, a Collect sample of "3 s"
+const MODEL_FRAMES = numFramesFor(3.0);                // 52 frames, a Collect sample of "3 s"
 function startSingle() {
   const secs = Number($('vexDuration').value) || 3;
   st.captureTarget = numFramesFor(secs);

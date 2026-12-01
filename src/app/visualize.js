@@ -3,7 +3,7 @@
 // plot, ui/reference_view.py ReferenceSpectrogramView):
 //   - every frame goes through LiveDopplerProcessor as it arrives,
 //   - the plot is redrawn on a 200 ms timer (5 Hz) with the newest history,
-//   - history length = max(10, round(time window * 10)) frames,
+//   - history length = max(10, round(time window * frames per second)) frames,
 //   - changing the time window rebuilds the view after 300 ms (history clears),
 //   - Reduce noise switches jet_vmin between -20 and -50 dB and rebuilds the view,
 //   - frames are not processed while the tab is hidden (VisualizeTab.on_raw_frame).
@@ -18,9 +18,12 @@ import { RangeMapClient } from '../dsp/range_client.js';
 import { RangeMapPlot } from '../viz/range_plot.js';
 import { parseNpy, framesFromNpy, writeNpyFloat32 } from '../io/npy.js';
 import { subscribeFrames, isConnected, radarStats, disconnectRadar } from './radar_session.js';
-import { currentJetVmin, getReduceNoise, setReduceNoise, onReduceNoiseChange, getRangeSettings, setRangeSettings, onRangeSettingsChange, rangeMode, RANGE_MAX_M, currentMaxSpeed, onRadarChirpChange } from './settings.js';
+import { currentJetVmin, getReduceNoise, setReduceNoise, onReduceNoiseChange, getRangeSettings, setRangeSettings, onRangeSettingsChange, rangeMode, RANGE_MAX_M, currentMaxSpeed, currentFrameS, onRadarChirpChange } from './settings.js';
 
-const FPS = 10;                       // frame_repetition_time_s = 0.1
+// Frames per second: frame_repetition_time_s = num_chirps x chirp (src/config.js),
+// about 26 (39 with the previous chirp); it was 10. A recording is played at
+// the radar's rate now: one made before 2026-12-01 (0.1 s a frame) plays faster.
+const fps = () => 1 / currentFrameS();
 const REDRAW_MS = 200;                // ReferenceSpectrogramView._REDRAW_MS
 const REBUILD_MS = 300;               // VisualizeTab._ref_rebuild interval
 // The speed axis follows the radar's chirp (settings.js): +/-4.112380411522634
@@ -51,7 +54,7 @@ const rangeTitle = live => `Range map (${live ? 'live, ' : ''}${rangeMode() === 
 const distanceText = () => { const d = getRangeSettings(); return `${d.min.toFixed(2)} to ${d.max.toFixed(2)} m`; };
 
 const visible = () => !pane.hidden;
-const historyFrames = () => Math.max(10, Math.round(state.timeWindow * FPS));
+const historyFrames = () => Math.max(10, Math.round(state.timeWindow * fps()));
 
 // ---------- view (processor + plot), rebuilt like the desktop reference view ----------
 function buildView() {
@@ -76,7 +79,7 @@ function buildRangeView() {
   state.pending = null;
   const whole = state.rangeRec === 'whole' && state.source;
   const { min, max } = getRangeSettings();
-  state.plot = new RangeMapPlot(canvas, { layout: whole ? 'recording' : 'live', jetVmin: currentJetVmin(), title: rangeTitle(!whole), distance: { min, max } });
+  state.plot = new RangeMapPlot(canvas, { layout: whole ? 'recording' : 'live', jetVmin: currentJetVmin(), title: rangeTitle(!whole), distance: { min, max }, frameRepetitionTimeS: currentFrameS() });
   if (whole) {
     const { rec } = state, per = rec.nChirp * rec.nSample, all = new Float32Array(rec.nFrame * per);
     for (let i = 0; i < rec.nFrame; i++) all.set(rec.antenna0(i), i * per);
@@ -94,7 +97,7 @@ function updateReadout() {
       `Drawn by       range_map${state.rangeRec === 'whole' && state.source ? '_v1' : '_live'}.py\n` +
       `Antenna        ${REF_ANTENNA}\n` +
       `Mode           ${rangeMode() === 'mti' ? 'MTI (moving only)' : 'raw (no MTI)'}\n` +
-      `History        ${frames} frames (${(frames / 10).toFixed(0)} s)\n` +
+      `History        ${frames} frames (${(frames * currentFrameS()).toFixed(0)} s)\n` +
       `Range          0 to ${RANGE_MAX_M} m, 512 bins\n` +
       `Shown          ${distanceText()}\n` +
       `Color floor    ${currentJetVmin().toFixed(0)} dB (jet_vmin)\n` +
@@ -106,7 +109,7 @@ function updateReadout() {
   $('readout').textContent =
     `Drawn by       reference script\n` +
     `Antenna        ${REF_ANTENNA}\n` +
-    `History        ${frames} frames (${(frames / 10).toFixed(0)} s)\n` +
+    `History        ${frames} frames (${(frames * currentFrameS()).toFixed(0)} s)\n` +
     `Velocity       +/-${(state.plot ? state.plot.maxSpeed : currentMaxSpeed()).toFixed(2)} m/s${currentMaxSpeed() > 5 ? ' (previous chirp)' : ''}\n` +
     `Color floor    ${vmin.toFixed(0)} dB (jet_vmin)\n` +
     `Redraw         ${(1000 / REDRAW_MS).toFixed(0)} per second\n` +
@@ -127,7 +130,7 @@ setInterval(() => {
   state.pending = null;
   if (state.view === 'doppler') { if (p.dopplerBins) state.plot.draw(p.history, p.count, p.dopplerBins); return; }
   if (p.kind === 'live') state.plot.draw({ rows: p.history, nFilled: p.nFilled, nBins: p.nBins, rangeM: p.rangeM, frameEnd: p.count });
-  else if (p.kind === 'whole') state.plot.draw({ rows: p.map, nFilled: p.nFrame, nBins: p.nBins, rangeM: p.rangeM, durationS: p.nFrame * 0.1 });
+  else if (p.kind === 'whole') state.plot.draw({ rows: p.map, nFilled: p.nFrame, nBins: p.nBins, rangeM: p.rangeM, durationS: p.nFrame * currentFrameS() });
 }, REDRAW_MS);
 
 // Live radar frames
@@ -137,10 +140,10 @@ subscribeFrames(cube => {
   const per = state.dims.nChirp * state.dims.nSample;
   onFrame(cube.subarray(REF_ANTENNA * per, (REF_ANTENNA + 1) * per));
   const { frames, drops } = radarStats();
-  if (frames % 10 === 0) setStatus(`Radar streaming: frame ${frames}${drops ? `, ${drops} dropped` : ''}.`);
+  if (frames % 25 === 0) setStatus(`Radar streaming: frame ${frames}${drops ? `, ${drops} dropped` : ''}.`);
 });
 
-// Recording playback: 10 fps without drifting.
+// Recording playback at the radar's frame rate, without drifting.
 let nextDue = 0;
 function tick() {
   requestAnimationFrame(tick);
@@ -148,7 +151,7 @@ function tick() {
   if (state.view === 'range' && state.rangeRec === 'whole') return;      // drawn once, not played
   const now = performance.now();
   if (now < nextDue) return;
-  nextDue = Math.max(nextDue + 1000 / FPS, now - 1000 / FPS);
+  nextDue = Math.max(nextDue + 1000 / fps(), now - 1000 / fps());
   let frame = state.source.next();
   if (!frame) {
     if ($('loopChk').checked) { state.source.restart(); frame = state.source.next(); }

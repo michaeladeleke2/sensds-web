@@ -22,7 +22,9 @@ import { currentJetVmin, onReduceNoiseChange, getRangeSettings, onRangeSettingsC
 
 // The speed axis is the recording's own chirp (capture_info.json): +/-4.11 m/s
 // for the current chirp, 1.5 times that for the previous one
-const chirpOf = r => feat.samples?.find(s => s.student === r?.student && s.gesture === r?.gesture && s.name === r?.name)?.chirpRepS;
+const sampleOf = r => feat.samples?.find(s => s.student === r?.student && s.gesture === r?.gesture && s.name === r?.name);
+const chirpOf = r => sampleOf(r)?.chirpRepS;
+const frameOf = r => sampleOf(r)?.frameS ?? FRAME_S;     // seconds per frame the sample was recorded at
 // Figures are drawn at a fixed size and shown scaled, so they look the same
 // whatever room the panel has: the spectrogram at the Visualize tab's
 // "Wide 6.4 x 4.8 in", the range map at the same width.
@@ -83,7 +85,7 @@ async function featRefresh(ask = false) {
 async function featStart() {
   $('extractBtn').disabled = true; $('featRefreshBtn').disabled = true;
   const prog = $('featProgress'); prog.max = feat.samples.length; prog.value = 0; prog.hidden = false;
-  const items = await Promise.all(feat.samples.map(async s => ({ file: await s.file.getFile(), student: s.student, gesture: s.gesture, name: s.name, chirpRepS: s.chirpRepS })));
+  const items = await Promise.all(feat.samples.map(async s => ({ file: await s.file.getFile(), student: s.student, gesture: s.gesture, name: s.name, chirpRepS: s.chirpRepS, frameS: s.frameS })));
   feat.worker = newWorker();
   feat.worker.onmessage = ({ data }) => {
     if (data.type === 'progress') { prog.value = data.i; $('featMsg').textContent = `Extracting ${data.i}/${data.total}: ${data.name}`; }
@@ -140,7 +142,7 @@ async function showRecord(r) {
   $('detailGesture').textContent = r.gesture;
   $('detailStudent').textContent = r.student;
   $('detailName').textContent = r.name;
-  $('detailFrames').textContent = `${n} frames  ·  ${(n * FRAME_S).toFixed(1)} s`;
+  $('detailFrames').textContent = `${n} frames  ·  ${(n * frameOf(r)).toFixed(1)} s`;
   $('detailFolder').textContent = `Folder: ${currentFolder()?.name ?? ''}/${r.student}/${r.gesture}/`;
   const xk = $('xSel').value, yk = $('ySel').value;
   for (const [key, , unit] of SUMMARY_FEATURES) {
@@ -167,7 +169,7 @@ function drawFigure(kind, canvas, size, p = feat.preview) {
   } else {
     const { min, max } = getRangeSettings();
     new RangeMapPlot(canvas, { layout: 'recording', jetVmin: currentJetVmin(), title: p.mode === 'mti' ? 'Range map (moving)' : 'Range map (raw)', distance: { min, max } })
-      .draw({ rows: p.rangeMap, nFilled: p.nFrame, nBins: p.nBins, rangeM: p.rangeM, durationS: p.nFrame * FRAME_S });
+      .draw({ rows: p.rangeMap, nFilled: p.nFrame, nBins: p.nBins, rangeM: p.rangeM, durationS: p.nFrame * frameOf(feat.selected) });
   }
 }
 

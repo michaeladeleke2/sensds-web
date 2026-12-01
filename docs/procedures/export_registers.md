@@ -4,7 +4,11 @@ Run once by a developer. The website never runs Python; it uses the saved
 register list. Only needs redoing if the radar configuration changes.
 
 This configures the radar with the Infineon SDK exactly as SensDSv2 does when
-you press Connect Radar, captures 20 frames, then closes the radar.
+you press Connect Radar, captures 20 frames, then closes the radar. The frame
+repetition time is num_chirps x chirp_repetition_time_s (38.4 ms). Last run
+2026-12-01 for that frame time, with `--frames 0` (the reference frames kept),
+and again with `--frames 0 --chirp previous` for the Test tab's previous chirp
+(25.6 ms frames); only CCR1, the frame end delay, changed.
 
 ## Before you start
 

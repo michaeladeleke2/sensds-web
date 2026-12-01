@@ -2,7 +2,7 @@
 // core/reference_image.py holds one app-wide Reduce noise setting: it changes
 // the live view, the saved training images and what the model is shown.
 
-import { rangeMapMode } from '../config.js';
+import { rangeMapMode, frameTimeFor } from '../config.js';
 
 export const REF_JET_VMIN = -50.0;
 export const REDUCED_NOISE_JET_VMIN = -50.0;
@@ -77,6 +77,8 @@ let radarChirp = 'current';
 export const getRadarChirp = () => radarChirp;
 export const radarChirpS = () => (radarChirp === 'previous' ? CHIRP_PREVIOUS_S : CHIRP_CURRENT_S);
 export const currentMaxSpeed = () => maxSpeedFor(radarChirpS());
+// Seconds per radar frame for the chosen chirp: 0.0384, or 0.0256 for the previous one
+export const currentFrameS = () => frameTimeFor(radarChirpS());
 export function setRadarChirp(mode) {
   mode = mode === 'previous' ? 'previous' : 'current';
   if (mode === radarChirp) return;

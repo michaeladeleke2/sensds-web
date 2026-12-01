@@ -156,7 +156,7 @@ test('exported SensDSv2 register list: 38 registers, start sequence with slice 8
   assert.equal(seq.at(-1), (((0x00 << 25) | 0x01000000 | REGISTERS.get(0x00)) | 1) >>> 0);   // MAIN last, FRAME_START set
 });
 
-test('previous chirp register list: the SDK export of 2026-10-05, the same frame, a different chirp', async () => {
+test('previous chirp register list: the SDK export for the 0.2 ms chirp, the same frame size, its own frame time', async () => {
   const { readFileSync } = await import('node:fs');
   const { parseRegisterFile } = await import('../src/avian/registers.js');
   const prev = await import('../src/avian/registers_tr13c_previous.js');
@@ -168,9 +168,15 @@ test('previous chirp register list: the SDK export of 2026-10-05, the same frame
   assert.equal(prev.EXPORT_INFO.config.chirp_repetition_time_s, 0.0002);
   assert.equal(prev.EXPORT_INFO.config.sample_rate_Hz, 2e6);
   assert.equal(prev.EXPORT_INFO.config.hp_cutoff_Hz, 80000);
-  // Same frame shape and timing, so the acquisition needs nothing else
-  for (const k of ['frame_repetition_time_s', 'num_chirps', 'num_samples', 'rx_mask', 'start_frequency_Hz', 'end_frequency_Hz'])
+  // Same frame shape, so the acquisition needs nothing else; each frame lasts
+  // its chirps (num_chirps x chirp): 25.6 ms here, 38.4 ms for the current chirp
+  for (const k of ['num_chirps', 'num_samples', 'rx_mask', 'start_frequency_Hz', 'end_frequency_Hz'])
     assert.equal(prev.EXPORT_INFO.config[k], cur.EXPORT_INFO.config[k], k);
+  assert.equal(prev.EXPORT_INFO.config.frame_repetition_time_s, 0.0256);
+  assert.equal(cur.EXPORT_INFO.config.frame_repetition_time_s, 0.0384);
+  const { frameTimeOf } = await import('../src/avian/device.js');
+  assert.equal(await frameTimeOf('previous'), 0.0256);
+  assert.equal(await frameTimeOf('current'), 0.0384);
   assert.deepEqual(prev.EXPORT_INFO.frames.shape, cur.EXPORT_INFO.frames.shape);
   // Only the ADC, filter and chirp timing registers differ
   const differ = [...cur.REGISTERS.keys()].filter(a => cur.REGISTERS.get(a) !== prev.REGISTERS.get(a));

@@ -551,7 +551,7 @@
     <hr>
     <div class="field-label">Source</div>
     <div class="source-row">
-      <button id="openBtn" title="Play a raw capture saved by SensDSv2's Collect tab (sample_NNN_raw.npy), at the radar's 10 frames per second.">Open recording…</button>
+      <button id="openBtn" title="Play a raw capture saved by SensDSv2's Collect tab (sample_NNN_raw.npy), at the radar's frame rate (about 26 frames per second).">Open recording…</button>
       <button id="pauseBtn" disabled>Pause</button>
     </div>
     <input id="fileInput" type="file" accept=".npy" hidden>
@@ -572,7 +572,7 @@
         <button id="rangeReset" class="minor-btn" title="Show the whole range, 0 to 3.48 m">Reset</button>
       </div>
       <div class="param-row"><span class="param-name">Recordings</span></div>
-      <select id="rangeRecSel" title="Play like live: a recording scrolls by at 10 frames per second (range_map_live.py).&#10;Whole recording: one image of the entire file (range_map_v1.py).">
+      <select id="rangeRecSel" title="Play like live: a recording scrolls by at the radar's frame rate (range_map_live.py).&#10;Whole recording: one image of the entire file (range_map_v1.py).">
         <option value="play" selected>Play like live</option>
         <option value="whole">Whole recording at once</option>
       </select>

@@ -33,7 +33,7 @@ export async function connectRadar() {
 
   emit(false, 'Connecting to the radar…');
   const chirp = getRadarChirp();
-  const device = new session.mod.RadarDevice(port, { log: m => console.debug('[radar]', m), registers: await session.mod.registersFor(chirp) });
+  const device = new session.mod.RadarDevice(port, { log: m => console.debug('[radar]', m), registers: await session.mod.registersFor(chirp), frameS: await session.mod.frameTimeOf(chirp) });
   try {
     const { firmware } = await device.open();
     emit(false, `Radar found: BGT60TR13C, firmware ${firmware}. Starting…`);
@@ -44,7 +44,7 @@ export async function connectRadar() {
     return false;
   }
   Object.assign(session, { port, device, running: true, drops: 0, frames: 0, restarts: 0, goodSinceRestart: 0, chirp, switchTo: null });
-  emit(true, `Radar streaming: BGT60TR13C, 3 antennas, 10 frames per second${chirp === 'previous' ? ', previous chirp (0.2 ms)' : ''}.`);
+  emit(true, `Radar streaming: BGT60TR13C, 3 antennas, ${Math.round(1 / (await session.mod.frameTimeOf(chirp)))} frames per second${chirp === 'previous' ? ', previous chirp (0.2 ms)' : ''}.`);
   if (getRadarChirp() !== chirp) session.switchTo = getRadarChirp();     // changed while connecting
   loop();
   return true;
@@ -59,7 +59,7 @@ async function loop() {
       if (session.switchTo && session.switchTo !== session.chirp) {
         const to = session.switchTo;
         session.switchTo = null;
-        await session.device.useRegisters(await mod.registersFor(to));
+        await session.device.useRegisters(await mod.registersFor(to), await mod.frameTimeOf(to));
         session.chirp = to; session.goodSinceRestart = 0;
         emit(true, to === 'previous' ? 'Radar switched to the previous chirp (0.2 ms, 2 MHz, high-pass 80 kHz).' : 'Radar switched back to the current chirp (0.3 ms, 1 MHz, high-pass 20 kHz).', true);
         continue;
@@ -103,7 +103,7 @@ async function reconnect() {
   emit(true, 'Radar not answering. Reconnecting…', true);
   try { await session.device.close(); } catch { /* already gone */ }
   await new Promise(r => setTimeout(r, 500));
-  const device = new mod.RadarDevice(port, { log: m => console.debug('[radar]', m), registers: await mod.registersFor(session.chirp) });
+  const device = new mod.RadarDevice(port, { log: m => console.debug('[radar]', m), registers: await mod.registersFor(session.chirp), frameS: await mod.frameTimeOf(session.chirp) });
   try {
     await device.open();
     await device.start();
