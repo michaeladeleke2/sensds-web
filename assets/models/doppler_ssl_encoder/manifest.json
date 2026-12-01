@@ -1,0 +1,22 @@
+{
+  "name": "Doppler SSL encoder (ResNet-18, SimCLR on SensDS clips)",
+  "id": "doppler_ssl_encoder-6d671134388d",
+  "source": "doppler_ssl_package encoder/ (radar_gesture 1.0.0), unchanged",
+  "files": [
+    {
+      "file": "config.json",
+      "bytes": 897,
+      "sha256": "7805192d369a1ad02286df7328d63d2cbce20d6c0c6c82faef67c889276996d7"
+    },
+    {
+      "file": "preprocessor_config.json",
+      "bytes": 774,
+      "sha256": "c99748682d63b2aef98934e6a4126ebe648d62d94e4635256cd1643cd2105c66"
+    },
+    {
+      "file": "model.safetensors",
+      "bytes": 44730640,
+      "sha256": "6d671134388d8a97c45ab7be7d6de0fd291e68d1a8bf2dafcca0803add39eaba"
+    }
+  ]
+}

@@ -6,9 +6,10 @@ import { axisTicks } from './ticks.js';
 import { isDark } from './scatter.js';
 
 export class LineChart {
-  // series: [{ name, color, dash, marker: 'circle' | 'triangle' }]
-  constructor(canvas, { title, series, yRange = null, legend = false }) {
-    Object.assign(this, { canvas, ctx: canvas.getContext('2d'), title, series, yRange, legend });
+  // series: [{ name, color, dash, marker: 'circle' | 'triangle' | 'none' }]
+  // xLabel: the x axis title ('Epoch' by default; the Train tab plots steps)
+  constructor(canvas, { title, series, yRange = null, legend = false, xLabel = 'Epoch' }) {
+    Object.assign(this, { canvas, ctx: canvas.getContext('2d'), title, series, yRange, legend, xLabel });
     this.data = series.map(() => []);
     new ResizeObserver(() => this.draw()).observe(canvas);
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.draw());
@@ -54,7 +55,7 @@ export class LineChart {
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (const t of yt) ctx.fillText(t.label, box.x - 6 * dpr, py(t.value));
     ctx.font = font(12); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-    ctx.fillText('Epoch', box.x + box.w / 2, H - 4 * dpr);
+    ctx.fillText(this.xLabel, box.x + box.w / 2, H - 4 * dpr);
 
     ctx.save(); ctx.beginPath(); ctx.rect(box.x - 6 * dpr, box.y - 6 * dpr, box.w + 12 * dpr, box.h + 12 * dpr); ctx.clip();
     this.series.forEach((s, i) => {
@@ -63,7 +64,7 @@ export class LineChart {
       ctx.setLineDash(s.dash ? [6 * dpr, 4 * dpr] : []);
       ctx.beginPath(); d.forEach((v, k) => (k ? ctx.lineTo(px(k + 1), py(v)) : ctx.moveTo(px(k + 1), py(v)))); ctx.stroke();
       ctx.setLineDash([]);
-      for (let k = 0; k < d.length; k++) {
+      for (let k = 0; s.marker !== 'none' && k < d.length; k++) {
         const x = px(k + 1), y = py(d[k]), m = 3 * dpr;
         ctx.beginPath();
         if (s.marker === 'triangle') { ctx.moveTo(x, y - m * 1.2); ctx.lineTo(x + m, y + m * 0.8); ctx.lineTo(x - m, y + m * 0.8); ctx.closePath(); }

@@ -17,6 +17,9 @@ import { resizeBilinear } from '../io/resize.js';
 import { readSafetensors } from '../io/safetensors.js';
 import { configFromHf, loadParams, forward } from '../train/vit.js';
 import { previousImage, speedRatio } from './previous_picture.js';
+import { loadNetwork, disposeNetwork, logits as sslLogits } from '../ssl/resnet.js';
+import { clipToImage } from '../ssl/preprocess.js';
+import { JET_LUT_BYTES } from '../viz/jet.js';
 
 export const EPOCH_FRAMES = 30;          // core.processing.EPOCH_FRAMES
 export const MIN_FRAMES = 10;
@@ -38,10 +41,15 @@ export function framesToImage(frames, nChirp, nSample, jetVmin, picture = 'curre
 }
 
 // files: { configText, preprocessorText, weights (ArrayBuffer) }
+// Two kinds of model folder: the team's Doppler SSL package (GestureModel,
+// what the Train tab makes now) and ViTForImageClassification (the starter
+// model and models trained before the change).
 export function loadModel(tf, files) {
   const config = JSON.parse(files.configText);
-  if ((config.architectures || [])[0] && config.architectures[0] !== 'ViTForImageClassification')
-    throw new Error(`Unsupported model type ${config.architectures[0]}; this app runs ViTForImageClassification models`);
+  const arch = (config.architectures || [])[0];
+  if (arch === 'GestureModel') return loadSslModel(tf, config, files);
+  if (arch && arch !== 'ViTForImageClassification')
+    throw new Error(`Unsupported model type ${arch}; this app runs GestureModel (Doppler SSL) and ViTForImageClassification models`);
   const pre = JSON.parse(files.preprocessorText);
   const id2label = Object.fromEntries(Object.entries(config.id2label).map(([k, v]) => [Number(k), v]));
   const classes = Object.keys(id2label).map(Number).sort((a, b) => a - b).map(i => id2label[i]);
@@ -53,7 +61,38 @@ export function loadModel(tf, files) {
     doNormalize: pre.do_normalize !== false, mean: pre.image_mean ?? [0.5, 0.5, 0.5], std: pre.image_std ?? [0.5, 0.5, 0.5],
   };
   const params = loadParams(tf, readSafetensors(files.weights).tensors);
-  return { params, cfg: configFromHf(config), id2label, classes, preprocessor };
+  return { kind: 'vit', params, cfg: configFromHf(config), id2label, classes, preprocessor };
+}
+
+// The package's load_model: classes from id2label, head_scale from the config,
+// max_speed etc. from preprocessor_config.json
+function loadSslModel(tf, config, files) {
+  if (!config.id2label) throw new Error('This folder has no gesture labels (id2label): it is the encoder itself. Train a model first.');
+  const classes = Object.keys(config.id2label).map(Number).sort((a, b) => a - b).map(i => config.id2label[String(i)]);
+  const net = loadNetwork(tf, readSafetensors(files.weights).tensors, classes);
+  net.headScale = Number(config.head_scale ?? 10.0);
+  const pre = JSON.parse(files.preprocessorText);
+  return { kind: 'ssl', net, classes, maxSpeed: Number(pre.max_speed ?? 4.112), antenna: Number(pre.antenna ?? 0) };
+}
+
+// predict_clip for a Doppler SSL model: the last epochFrames antenna-0 frames
+// (52, about 2 s) -> clip_to_image at the speed range of the chirp they were
+// recorded with (the model's own max_speed when not given) -> softmax.
+// Returns { probs, image } with the model input drawn in jet for the panel.
+export async function predictSsl(tf, model, frames, nChirp, nSample, epochFrames, chirpS) {
+  const epoch = frames.slice(-epochFrames);
+  const maxSpeed = chirpS ? 4.112380411522634 * 0.0003 / chirpS : model.maxSpeed;
+  const img = clipToImage(epoch, nChirp, nSample, maxSpeed);
+  const p = tf.tidy(() => tf.reshape(tf.softmax(sslLogits(tf, model.net, tf.tensor4d(img, [1, 128, 128, 1]))), [-1]));
+  const probs = await p.data();
+  p.dispose();
+  // rows run from -2.1 m/s to +2.1 m/s; drawn with +2.1 m/s at the top
+  const rgb = new Uint8Array(128 * 128 * 3);
+  for (let r = 0; r < 128; r++) for (let c = 0; c < 128; c++) {
+    const k = Math.min(255, Math.max(0, Math.round(img[(127 - r) * 128 + c] * 255))) * 3, o = (r * 128 + c) * 3;
+    rgb[o] = JET_LUT_BYTES[k]; rgb[o + 1] = JET_LUT_BYTES[k + 1]; rgb[o + 2] = JET_LUT_BYTES[k + 2];
+  }
+  return { probs: Object.fromEntries(model.classes.map((c, i) => [c, probs[i]])), image: { rgb, width: 128, height: 128 } };
 }
 
 // ViTImageProcessor on an RGB image -> NHWC float32 pixels
@@ -80,4 +119,8 @@ export async function predict(tf, model, img) {
   return Object.fromEntries(model.classes.map((c, i) => [c, p[i]]));
 }
 
-export function disposeModel(model) { if (model) for (const v of model.params.values()) v.dispose(); }
+export function disposeModel(model) {
+  if (!model) return;
+  if (model.kind === 'ssl') disposeNetwork(model.net);
+  else for (const v of model.params.values()) v.dispose();
+}

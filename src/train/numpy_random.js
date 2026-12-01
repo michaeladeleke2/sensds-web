@@ -94,6 +94,47 @@ export class PCG64 {
   }
   // Uniform double in [0, 1): (next_uint64 >> 11) * 2**-53, as random_standard_uniform
   random() { return Number(this.nextUint64() >> 11n) / 9007199254740992; }
+
+  // random_bounded_uint64(off=0, rng, mask=0, use_masked=0) for rng below
+  // 2**32: Lemire's method on 32-bit draws (bounded_lemire_uint32)
+  boundedLemire(rng) {
+    if (rng === 0) return 0;
+    if (rng > 0xFFFFFFFF) throw new Error('bounded draws above 32 bits are not needed here');
+    if (rng === 0xFFFFFFFF) return this.nextUint32();
+    const rngExcl = BigInt(rng + 1);
+    let m = BigInt(this.nextUint32()) * rngExcl, leftover = m & M32;
+    if (leftover < rngExcl) {
+      const threshold = BigInt((0xFFFFFFFF - rng) % (rng + 1));
+      while (leftover < threshold) { m = BigInt(this.nextUint32()) * rngExcl; leftover = m & M32; }
+    }
+    return Number(m >> 32n);
+  }
+
+  // Generator.choice(a, size, replace=False) with no p, size <= 10000:
+  // Floyd's algorithm with numpy's hash set, then _shuffle_int
+  choice(a, size) {
+    const pop = a.length;
+    if (size > pop) throw new Error('Cannot take a larger sample than population when replace is False');
+    let mask = Math.floor(1.2 * size);
+    mask |= mask >>> 1; mask |= mask >>> 2; mask |= mask >>> 4; mask |= mask >>> 8; mask |= mask >>> 16;   // _gen_mask
+    const hash = new Float64Array(mask + 1).fill(-1), idx = new Array(size);
+    for (let j = pop - size; j < pop; j++) {
+      const val = this.boundedLemire(j);
+      let loc = val & mask;
+      while (hash[loc] !== -1 && hash[loc] !== val) loc = (loc + 1) & mask;
+      if (hash[loc] === -1) { hash[loc] = val; idx[j - pop + size] = val; }
+      else {
+        loc = j & mask;
+        while (hash[loc] !== -1) loc = (loc + 1) & mask;
+        hash[loc] = j; idx[j - pop + size] = j;
+      }
+    }
+    for (let i = size - 1; i >= 1; i--) {                                 // _shuffle_int(size, 1)
+      const k = this.boundedLemire(i);
+      [idx[i], idx[k]] = [idx[k], idx[i]];
+    }
+    return idx.map(i => a[i]);
+  }
 }
 
 export const defaultRng = seed => new PCG64(seed);

@@ -327,9 +327,12 @@ async function loadStarter() {
   } catch (e) { if (token === st.loadToken) onModelLoadError(e.message); }
 }
 
-function onModelLoaded({ classes, backend }) {
+function onModelLoaded({ classes, backend, kind }) {
   st.loading = false; $('starterModelBtn').disabled = false;
   st.modelReady = true; st.classes = classes; st.backend = backend;
+  // "Previous spectrogram" is the starter model's (ViT) picture; a Doppler SSL
+  // model always sees the package's own input (src/ssl/preprocess.js)
+  $('previousPicture').closest('label').hidden = kind === 'ssl';
   $('modelLbl').textContent = `✓  ${modelName}`; $('modelLbl').className = 'model-lbl ok';
   $('classesLbl').textContent = classes.join('  ·  ');
   $('classesTitle').textContent = `Classes  (${classes.length})`;

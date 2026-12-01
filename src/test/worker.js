@@ -3,11 +3,11 @@
 //
 // in:  { type: 'load', files: { configText, preprocessorText, weights } }
 //      { type: 'predict', id, frames: [Float32Array antenna 0], nChirp, nSample, jetVmin, picture, epochFrames, chirpS }
-// out: { type: 'loaded', classes, backend } | { type: 'result', id, probs, image }
+// out: { type: 'loaded', classes, backend, kind: 'ssl' | 'vit' } | { type: 'result', id, probs, image }
 //      { type: 'error', id?, message }
 
 import { tf, pickBackend } from '../tf/browser.js';
-import { loadModel, disposeModel, framesToImage, predict } from './inference.js';
+import { loadModel, disposeModel, framesToImage, predict, predictSsl } from './inference.js';
 
 let model = null, backend = null;
 
@@ -18,10 +18,17 @@ self.onmessage = async ({ data }) => {
       disposeModel(model); model = null;
       model = loadModel(tf, data.files);
       // Warm up once so the first real prediction is not slowed by GPU setup
-      await predict(tf, model, { rgb: new Uint8Array(400 * 300 * 3), width: 400, height: 300 });
-      self.postMessage({ type: 'loaded', classes: model.classes, backend: backend.name });
+      if (model.kind === 'ssl') await predictSsl(tf, model, Array.from({ length: 20 }, () => new Float32Array(128 * 256)), 128, 256, 20);
+      else await predict(tf, model, { rgb: new Uint8Array(400 * 300 * 3), width: 400, height: 300 });
+      self.postMessage({ type: 'loaded', classes: model.classes, backend: backend.name, kind: model.kind });
     } else if (data.type === 'predict') {
       if (!model) throw new Error('No model loaded! Please load a model first.');
+      if (data.frames.length < 10) throw new Error('Not enough frames for inference.');
+      if (model.kind === 'ssl') {
+        const { probs, image } = await predictSsl(tf, model, data.frames, data.nChirp, data.nSample, data.epochFrames, data.chirpS);
+        self.postMessage({ type: 'result', id: data.id, probs, image }, [image.rgb.buffer]);
+        return;
+      }
       const image = framesToImage(data.frames, data.nChirp, data.nSample, data.jetVmin, data.picture, data.epochFrames, data.chirpS);
       if (!image) throw new Error('Not enough frames for inference.');
       const probs = await predict(tf, model, image);

@@ -21,6 +21,8 @@ function toFloat32(dtype, bytes) {
 
 // Returns { tensors: Map(name -> { dtype, shape, data: Float32Array }), metadata }
 // F16 and BF16 tensors are widened to float32 (dtype says what was stored).
+// I64 tensors (PyTorch's batch-norm num_batches_tracked) keep their integers:
+// data is a BigInt64Array.
 export function readSafetensors(buffer) {
   const dv = new DataView(buffer);
   const headerLen = Number(dv.getBigUint64(0, true));
@@ -31,14 +33,14 @@ export function readSafetensors(buffer) {
     if (name === '__metadata__') continue;
     const [start, end] = t.data_offsets;
     let data;
-    try { data = toFloat32(t.dtype, buffer.slice(base + start, base + end)); }
+    try { data = t.dtype === 'I64' ? new BigInt64Array(buffer.slice(base + start, base + end)) : toFloat32(t.dtype, buffer.slice(base + start, base + end)); }
     catch (e) { throw new Error(`Tensor ${name} is ${e.message}`); }
     tensors.set(name, { dtype: t.dtype, shape: t.shape, data });
   }
   return { tensors, metadata: header.__metadata__ || {} };
 }
 
-// tensors: Map or array of [name, { shape, data: Float32Array }]. Names are
+// tensors: Map or array of [name, { shape, data: Float32Array or BigInt64Array (I64) }]. Names are
 // written in sorted order, as safetensors does, with {"format": "pt"} metadata
 // so PyTorch / transformers load the file.
 export function writeSafetensors(tensors, metadata = { format: 'pt' }) {
@@ -46,7 +48,7 @@ export function writeSafetensors(tensors, metadata = { format: 'pt' }) {
   const header = { __metadata__: metadata };
   let offset = 0;
   for (const [name, t] of entries) {
-    header[name] = { dtype: 'F32', shape: t.shape, data_offsets: [offset, offset + t.data.byteLength] };
+    header[name] = { dtype: t.data instanceof BigInt64Array ? 'I64' : 'F32', shape: t.shape, data_offsets: [offset, offset + t.data.byteLength] };
     offset += t.data.byteLength;
   }
   let json = JSON.stringify(header);

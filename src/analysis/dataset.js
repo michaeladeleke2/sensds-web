@@ -14,7 +14,7 @@ const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);   // Python sorted() on s
 // (chirp_for_folder, frame_for_folder): capture_info.json's
 // chirp_repetition_time_s, or the radar's current spacing; its
 // frame_repetition_time_s, or 0.1 s (folders from before 2026-12-01)
-async function timingForFolder(gdir, names) {
+export async function timingForFolder(gdir, names) {
   const out = { chirpRepS: CHIRP_REP_S, frameS: FRAME_S };
   if (!names.has('capture_info.json')) return out;
   try {

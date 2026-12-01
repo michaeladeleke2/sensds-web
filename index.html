@@ -846,31 +846,28 @@ Both are reduced to 2D with PCA. The one whose classes form tighter, more separa
     <div id="trainReady"></div>
     <div class="small" id="trainMsg"></div>
     <hr>
-    <div class="field-label">Config</div>
-    <div class="cfg-row"><label class="field-label" for="epochs">Epochs</label><input id="epochs" type="number" min="1" max="50" step="1" value="15" title="An epoch is one full run through all your samples.&#10;Think of it like rereading your notes before a test. The more&#10;times you review, the more the model remembers (up to a point).&#10;15 is a solid starting number for most gesture projects."></div>
-    <div class="cfg-row"><label class="field-label" for="batchSize">Batch size</label><input id="batchSize" type="number" min="1" max="64" step="1" value="8" title="Batch size = how many samples the model studies at once&#10;before it adjusts itself. It's like grading 8 quizzes at a time&#10;instead of one at a time. Faster, but uses more memory.&#10;Keep it at 8 for small datasets; increase it if you have 200+ samples."></div>
-    <div class="cfg-row"><label class="field-label" for="lr">Learning rate</label><input id="lr" type="number" min="0.000001" max="0.01" step="0.00001" value="0.000020" title="Learning rate controls how fast the model adjusts after a mistake.&#10;Too high → it overcorrects and goes haywire (loss shoots up).&#10;Too low → it barely changes, like studying 1 word per hour.&#10;0.00002 is the sweet spot that works for almost every gesture project."></div>
-    <div class="cfg-row"><label class="field-label" for="valSubjects">Val subjects</label><input id="valSubjects" type="number" min="1" max="10" step="1" value="1" title="Val subjects = how many students are kept secret from the model&#10;during training and used only for the final accuracy test.&#10;It's like having a classmate quiz you on new questions, not&#10;the ones you already practiced. Keeps the score fair and honest."></div>
+    <div class="field-label">Fine-tuning</div>
+    <div class="small recipe" title="The team's Doppler SSL package (radar_gesture 1.0.0), exactly as given:&#10;the head starts at the class means of the encoder's features, then the&#10;whole network trains for 150 steps with AdamW (encoder lr 0.0003, head&#10;lr 0.001, weight decay 0.05, cosine schedule), batches of 32 random clips,&#10;augmentation (time roll, one time band and one speed band masked, gain&#10;0.8 to 1.2) and label smoothing 0.1.">The team's recipe: 150 steps, AdamW (encoder 0.0003, head 0.001), batch 32, weight decay 0.05, label smoothing 0.1, augmentation</div>
+    <div class="cfg-row"><label class="field-label" for="valSubjects">Held-out students</label><input id="valSubjects" type="number" min="0" max="10" step="1" value="1" title="How many students are kept out of a first check run and used only to&#10;test it, the honest test of a gesture model (the package's holdout).&#10;The model you keep is then trained on everyone (refit).&#10;With one student, 20% of each gesture's recordings are held out instead.&#10;0: no check, train once on everything."></div>
     <hr>
-    <div class="field-label">Model Size</div>
-    <select id="modelSize" title="Small: ~22 M parameters. Trains and runs significantly faster.&#10;Recommended for Surface Pro and other CPU-only devices.&#10;&#10;Base: ~86 M parameters. Higher accuracy but slower to train.&#10;Use if you have a machine with a dedicated GPU or more time."></select>
-    <div class="field-label">Base Model</div>
+    <div class="field-label">Pretrained Encoder</div>
+    <div class="small">ResNet-18 trained by the team on SensDS recordings without labels (SimCLR); fine-tuning gives it your gestures.</div>
     <div id="modelStatus"></div>
-    <button id="downloadBtn" class="minor-btn">⬇  Download Model (once)</button>
+    <button id="downloadBtn" class="minor-btn">⬇  Download Encoder (once)</button>
     <div class="spacer"></div>
     <div class="hint"><span aria-hidden="true">💡</span><span id="trainHint"></span></div>
     <button id="trainBtn" class="big-btn train-btn" disabled>▶  Start Training</button>
     <button id="stopTrainBtn" class="big-btn stop-btn" hidden>■  Stop</button>
   </div>
   <div class="train-main">
-    <div class="train-header"><span class="section-heading">Training Progress  (per epoch)</span><span id="trainTimer" class="train-timer"></span></div>
+    <div class="train-header"><span class="section-heading">Training Progress  (loss per step)</span><span id="trainTimer" class="train-timer"></span></div>
     <div class="charts-row">
       <div class="chart-box wide"><canvas id="scoreChart"></canvas></div>
       <div class="chart-box"><canvas id="lossChart"></canvas></div>
     </div>
     <div class="section-heading">Training Log</div>
     <pre id="trainLog" class="train-log"></pre>
-    <div class="small">Models are saved to &lt;data folder&gt;/models/&lt;students&gt;_vN/ in the same format the desktop app uses.</div>
+    <div class="small">Models are saved to &lt;data folder&gt;/models/&lt;students&gt;_vN/ as the package saves them (model.safetensors, config.json, preprocessor_config.json), the same format the desktop app writes and the package's load_model reads.</div>
   </div>
 </div>
 

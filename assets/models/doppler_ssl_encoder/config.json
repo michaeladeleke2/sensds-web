@@ -1,0 +1,37 @@
+{
+  "architectures": [
+    "GestureModel (encoder only, no classes)"
+  ],
+  "backbone": "resnet18",
+  "num_channels": 1,
+  "image_size": [
+    128,
+    128
+  ],
+  "feature_dim": 512,
+  "pretraining": {
+    "method": "SimCLR (InfoNCE, temperature 0.1, projector 512-512-128, batch 256, 300 epochs, lr 1e-3)",
+    "data": "SensDS real Infineon 60 GHz recordings, 3,343 clips, no labels used",
+    "input": "Doppler-only spectrogram (rx0 magnitude)",
+    "source_checkpoint": "outputs/ssl_phase/sslph_mag/ssl.pt",
+    "args": {
+      "device": "cuda:1",
+      "channels": "mag",
+      "phase_rot": 0.0,
+      "name": "sslph_mag",
+      "epochs": 300,
+      "batch": 256,
+      "lr": 0.001,
+      "seed": 0,
+      "max_steps": 0
+    }
+  },
+  "recommended_finetune": {
+    "steps": 150,
+    "lr": 0.0003,
+    "head_lr": 0.001,
+    "batch": 32,
+    "weight_decay": 0.05,
+    "label_smoothing": 0.1
+  }
+}

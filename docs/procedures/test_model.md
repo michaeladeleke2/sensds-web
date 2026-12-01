@@ -13,8 +13,12 @@ Chrome or Edge on a computer, with the radar connected.
    The first time it downloads (about 165 MB, progress under the buttons); after that it loads from
    the browser, without internet. **Use Starter Model** loads it again after another model.
    To use your own, click **Load Model** and choose a trained model folder: `models/<students>_vN`
-   in your data folder (its `model` folder also works). Models trained by the desktop app load too,
-   if saved as `model.safetensors` (the default since transformers 4.35).
+   in your data folder. Two kinds load: the Train tab's models (the team's Doppler SSL package,
+   `GestureModel`, from the web or the desktop), and Vision Transformer models (the starter model, and
+   models trained before the change; their `model` folder also works, if saved as `model.safetensors`).
+   A Doppler SSL model is shown the package's own input (`clip_to_image` of the last 52 frames, at the
+   speed range of the chirp the radar runs), and predicts as the package's `predict_clip`; the
+   **Previous spectrogram** option is hidden for it, since it belongs to the starter model's drawing.
 3. The classes appear under the model name.
 4. Pick a mode:
    - **Try a Gesture**: set the capture duration (the same as the Collect samples, 3 s by default), click

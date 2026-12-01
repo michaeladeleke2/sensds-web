@@ -1,0 +1,27 @@
+{
+  "input": "raw or rdm",
+  "antenna": 0,
+  "max_speed": 4.112,
+  "rdm_scale": "db",
+  "clip_seconds": 2.0,
+  "fft_recipe": "lab compute_rdm: per-chirp mean removal, Blackman-Harris, range FFT 4x zero-pad (first half kept), per-range-bin mean removal over chirps, Chebyshev 100 dB window (sum 1), Doppler FFT 4x zero-pad, fftshift",
+  "doppler_profile": "power summed over all range bins",
+  "train_velocity_grid": {
+    "bins": 512,
+    "max_speed": 6.19
+  },
+  "floor_db": -26.8,
+  "normalisation": "clip((dB - floor_db) / (clip peak dB - floor_db), 0, 1)",
+  "resize": "area to 128 x 128 (velocity x time)",
+  "crop_rows": [
+    42,
+    86
+  ],
+  "crop_velocity_m_s": 2.1,
+  "final_resize": "bilinear to 128 x 128",
+  "model_input_shape": [
+    1,
+    128,
+    128
+  ]
+}
