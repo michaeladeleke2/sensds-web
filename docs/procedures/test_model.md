@@ -8,17 +8,18 @@ Chrome or Edge on a computer, with the radar connected.
 ## Steps
 
 1. Open the site, click **Connect Radar**, then the **Test** tab.
-2. The **starter model** loads by itself: a three-gesture model (idle, push, swipe right) that
-   comes with SensDS, so students can play before training their own.
-   The first time it downloads (about 165 MB, progress under the buttons); after that it loads from
+2. The **starter model** loads by itself: a three-gesture model (idle, push, swipe left) that
+   comes with SensDS, so students can play before training their own. It uses the Train tab's
+   backbone: the team's Doppler SSL encoder fine-tuned with its recipe.
+   The first time it downloads (about 45 MB, progress under the buttons); after that it loads from
    the browser, without internet. **Use Starter Model** loads it again after another model.
    To use your own, click **Load Model** and choose a trained model folder: `models/<students>_vN`
    in your data folder. Two kinds load: the Train tab's models (the team's Doppler SSL package,
-   `GestureModel`, from the web or the desktop), and Vision Transformer models (the starter model, and
-   models trained before the change; their `model` folder also works, if saved as `model.safetensors`).
+   `GestureModel`, from the web or the desktop, and the starter model), and Vision Transformer models
+   (trained before the change; their `model` folder also works, if saved as `model.safetensors`).
    A Doppler SSL model is shown the package's own input (`clip_to_image` of the last 52 frames, at the
    speed range of the chirp the radar runs), and predicts as the package's `predict_clip`; the
-   **Previous spectrogram** option is hidden for it, since it belongs to the starter model's drawing.
+   **Previous spectrogram** option is hidden for it, since it belongs to the older ViT models' drawing.
 3. The classes appear under the model name.
 4. Pick a mode:
    - **Try a Gesture**: set the capture duration (the same as the Collect samples, 3 s by default), click
@@ -60,54 +61,46 @@ Chrome or Edge on a computer, with the radar connected.
 
 ## The starter model
 
-- `assets/models/three_class/`: `Kamrul_model_three_class` (ViT-Base, idle / push / swipe_right,
-  trained 2026-04-13), its weights stored as float16 in four parts under GitHub's file size limit,
-  listed with sizes and checksums in `manifest.json`. On 137 recorded samples the float16 copy gives
-  the same prediction as the float32 original every time (largest probability change 0.003).
-- It replaced the six-gesture model (`model_hf_phGAN_doppler_spectrogram_six_class`) on 2026-11-30.
-  On the 137 samples recorded here (idle, push, swipe left; 136 with the earlier 0.2 ms chirp), drawn
-  the previous way:
-
-  | Model | idle | push | Correct, of the classes it knows |
-  |---|---|---|---|
-  | three gestures | 43 of 45 | 45 of 47 | 96% (92 samples) |
-  | six gestures | 44 of 45 | 0 of 47 (all "swipe up") | 32% (137 samples) |
-
-  Drawn the way the app draws them today, the three-gesture model got 52% and the six-gesture 4%, so
-  both were trained on the previous drawing. Swipe right was not among the recordings, so it is not
-  checked yet; swipe lefts came out as push (34), swipe right (8) or idle (3), since the model does
-  not know them. `assets/models/six_class/` stays on the site, unused here, because desktop builds
-  from before the change download their starter model from it.
-- It is a ViT-Base (86 million parameters), four times the size of the Small models the Train tab
-  makes by default, so it needs a browser that can use the graphics card (WebGPU or WebGL); on CPU
-  alone a prediction takes close to a minute.
+- `assets/models/ssl_starter/` (since 2026-12-01): `Michael_v5`, the team's Doppler SSL encoder
+  fine-tuned by the web Train tab with the package's recipe on 142 recordings (idle 45, push 52,
+  swipe_left 45). Held-out check: 96.4% (27 of 28; one idle read as swipe left); the package's own
+  `finetune()` on the same recordings gives the same held-out clips, score and confusion table. Tried in
+  the Maze by the team: accurate. A `GestureModel` folder exactly as the package saves it, weights
+  float32 (one part, under GitHub's file size limit), listed with size and checksum in `manifest.json`.
+- Its gestures: idle, push, swipe left. The Maze starts as push moves forward, swipe left turns left
+  (three lefts make a right), idle does nothing; RoboSoccer turns left on a swipe left and bursts on a push.
+- Most of its recordings were made with the earlier 0.2 ms chirp, but their folders did not record it, so
+  they were read at the current chirp's ±4.11 m/s; it was kept as it is (it works well in the Maze).
 - It keeps its own browser cache (`sensds-starter-model-<id>`), outside the site's offline cache, so a
   new deploy does not download it again. A new starter model has a new id: the browser downloads it
   once and removes the old one.
-- With three gestures the Maze starts as: push moves forward, swipe right turns right (three rights
-  make a left), idle does nothing; RoboSoccer turns right on a swipe right and bursts on a push.
-- **Previous spectrogram (starter model)**, under the classes: the starter model was trained on
-  spectrograms drawn before the October change note, so with it on the model is shown that drawing:
+- Earlier starter models, both Vision Transformers trained on spectrograms drawn the way SensDS drew them
+  before the October change note (the **Previous spectrogram** and **Previous radar chirp** options were
+  made for them): `three_class/` (idle, push, swipe right, 2026-11-30 to 2026-12-01) and `six_class/`
+  (until 2026-11-30). They stay on the site for desktop builds from before the change, which download them.
+
+## Options for the older ViT models
+
+- **Previous spectrogram (older ViT models)**, under the classes: the earlier starter models were trained
+  on spectrograms drawn before the October change note, so with it on the model is shown that drawing:
   the previous range bin rule, the previous colour scale (floor -20 dB, or 40 dB below the loudest
   cell), and each column stretched by 1.5 back onto the speed range of the previous 0.2 ms chirp
   (speeds the 0.3 ms chirp cannot see are filled with the column's background level). The radar
-  settings and the other tabs do not change. It turns on when the starter model loads and off when
-  a student's model loads, and can be switched by hand (`src/test/previous_picture.js`; the desktop's
-  `core/previous_picture.py` draws the same picture byte for byte). With the previous chirp the
-  drawing is byte for byte what SensDS made before the change. The stretch could not yet be checked
-  on recordings made with the new chirp.
-- **Previous radar chirp (0.2 ms)**, under Previous spectrogram: reprograms the radar with the
-  chirp the starter model's recordings were made with (0.2 ms, 2 MHz, high-pass 80 kHz), using the
-  register list the site wrote until the change note (`src/avian/registers_tr13c_previous.js`, the
-  SDK export of 2026-10-05, byte for byte). The acquisition restarts between two frames. With it on,
-  the previous spectrogram needs no speed stretch. Every tab gets these frames: an orange
-  "Previous chirp 0.2 ms" chip shows at the top (click it to switch back), Visualize and Curve Fit
-  show the previous speed range (+/-6.17 m/s, 1.5 times the current one), Collect saves the chirp in
-  `capture_info.json` and warns before mixing chirps in one folder, and Analysis draws each recording
-  with its own chirp's speed range. It is off again after a reload. Not tested with the radar yet.
-- What the model sees: as many frames as a Collect sample of the same duration (52 for "3 s", 2 s
-  of radar at 38.4 ms a frame, 1.3 s with the previous chirp's 25.6 ms frames). **Try a Gesture**
-  captures that many after the click; the **Maze** counts down and captures 52 from GO!, so the
-  whole gesture is in the picture; RoboSoccer reads the last 52. The starter model's own training
-  pictures were made before frames were num_chirps x chirp long (20 frames of 0.1 s); how well it
-  does on 52 frames has not been checked with the radar yet.
+  settings and the other tabs do not change. Hidden for Doppler SSL models (the Train tab's and the
+  starter model), which always see the package's own input (`src/test/previous_picture.js`; the
+  desktop's `core/previous_picture.py` draws the same picture byte for byte).
+- **Previous radar chirp (0.2 ms)**, under Previous spectrogram: reprograms the radar with the chirp
+  used before the change note (0.2 ms, 2 MHz, high-pass 80 kHz; `src/avian/registers_tr13c_previous.js`,
+  re-exported 2026-12-01 with frames of 128 x 0.2 ms). The acquisition restarts between two frames.
+  Every tab gets these frames: an orange "Previous chirp 0.2 ms" chip shows at the top (click it to
+  switch back), Visualize and Curve Fit show the previous speed range (+/-6.17 m/s), Collect saves the
+  chirp in `capture_info.json` and warns before mixing chirps in one folder, and Analysis draws each
+  recording with its own chirp's speed range. A Doppler SSL model reads these frames at their own speed
+  range too. It is off again after a reload.
+
+## What the model sees
+
+As many frames as a Collect sample of the same duration (52 for "3 s", 2 s of radar at 38.4 ms a
+frame, 1.3 s with the previous chirp's 25.6 ms frames). **Try a Gesture** captures that many after the
+click; the **Maze** counts down and captures 52 from GO!, so the whole gesture is in the picture;
+RoboSoccer reads the last 52.

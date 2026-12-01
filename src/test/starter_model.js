@@ -1,18 +1,20 @@
-// The starter model: a three-gesture model (idle, push, swipe_right) that
-// ships with the site, so students can try the Test tab and the Maze before
-// training their own. It replaced the six-gesture model (2026-11-30): on 92
-// recordings of idle and push it got 96% right, drawn the previous way, where
-// the six-gesture model got 32% (docs/procedures/test_model.md).
+// The starter model: a three-gesture model (idle, push, swipe_left) that ships
+// with the site, so students can try the Test tab and the Maze before
+// training their own. Since 2026-12-01 it uses the new backbone: the team's
+// Doppler SSL encoder fine-tuned with its recipe by the Train tab (Michael_v5:
+// 142 recordings, held-out check 96.4%), a GestureModel folder exactly as the
+// package saves it (docs/procedures/test_model.md).
 //
-// It lives in assets/models/three_class/: config.json, preprocessor_config.json,
-// and model.safetensors stored as float16 (predictions match the float32
-// original) in parts under GitHub's file size limit, listed with their sizes
-// and checksums in manifest.json. It is downloaded once, checked, and kept in
-// its own cache, so it loads again without internet (on the robot's WiFi) and
-// is not downloaded again on the next visit. assets/models/six_class/ stays on
-// the site for desktop builds from before the change, which download it.
+// It lives in assets/models/ssl_starter/: config.json, preprocessor_config.json,
+// and model.safetensors (float32, unchanged) as one part under GitHub's file
+// size limit, listed with its size and checksum in manifest.json. It is
+// downloaded once, checked, and kept in its own cache, so it loads again
+// without internet (on the robot's WiFi) and is not downloaded again on the
+// next visit. assets/models/three_class/ and six_class/ (the ViT starters
+// before it) stay on the site for desktop builds from before the change,
+// which download them.
 
-const BASE = new URL('../../assets/models/three_class/', import.meta.url);
+const BASE = new URL('../../assets/models/ssl_starter/', import.meta.url);
 const CACHE_PREFIX = 'sensds-starter-model-';
 
 async function sha256(bytes) {

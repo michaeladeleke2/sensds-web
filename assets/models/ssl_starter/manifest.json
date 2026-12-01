@@ -1,0 +1,23 @@
+{
+  "name": "Starter model: three gestures",
+  "id": "ssl_starter-59f54a639460",
+  "source": "Michael_v5: the team's Doppler SSL encoder fine-tuned with its recipe by the web Train tab (2026-12-01) on 142 recordings (idle 45, push 52, swipe_left 45); held-out check 96.4% (27 of 28). Weights float32, unchanged",
+  "classes": [
+    "idle",
+    "push",
+    "swipe_left"
+  ],
+  "weights": {
+    "file": "model.safetensors",
+    "dtype": "F32",
+    "bytes": 44737032,
+    "sha256": "59f54a6394609fc544a95bdb068a59c350e99edc4b0f42d41f5dc853df15119c",
+    "parts": [
+      {
+        "file": "model.safetensors.part00",
+        "bytes": 44737032,
+        "sha256": "59f54a6394609fc544a95bdb068a59c350e99edc4b0f42d41f5dc853df15119c"
+      }
+    ]
+  }
+}

@@ -131,8 +131,8 @@ test('safetensors: float16 and bfloat16 tensors are read as float32', () => {
 test('the starter models shipped with the site are complete and match their manifests', async () => {
   const { readFileSync, statSync } = await import('node:fs');
   const { createHash } = await import('node:crypto');
-  // The starter model, and the previous one kept for older desktop builds
-  for (const folder of ['three_class', 'six_class']) {
+  // The starter model, and the previous ones kept for older desktop builds
+  for (const folder of ['ssl_starter', 'three_class', 'six_class']) {
     const dir = new URL(`../assets/models/${folder}/`, import.meta.url);
     const man = JSON.parse(readFileSync(new URL('manifest.json', dir)));
     const config = JSON.parse(readFileSync(new URL('config.json', dir)));

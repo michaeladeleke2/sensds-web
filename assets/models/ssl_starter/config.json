@@ -1,0 +1,100 @@
+{
+  "architectures": [
+    "GestureModel"
+  ],
+  "backbone": "resnet18",
+  "num_channels": 1,
+  "image_size": [
+    128,
+    128
+  ],
+  "feature_dim": 512,
+  "pretraining": {
+    "method": "SimCLR (InfoNCE, temperature 0.1, projector 512-512-128, batch 256, 300 epochs, lr 1e-3)",
+    "data": "SensDS real Infineon 60 GHz recordings, 3,343 clips, no labels used",
+    "input": "Doppler-only spectrogram (rx0 magnitude)",
+    "source_checkpoint": "outputs/ssl_phase/sslph_mag/ssl.pt",
+    "args": {
+      "device": "cuda:1",
+      "channels": "mag",
+      "phase_rot": 0.0,
+      "name": "sslph_mag",
+      "epochs": 300,
+      "batch": 256,
+      "lr": 0.001,
+      "seed": 0,
+      "max_steps": 0
+    }
+  },
+  "recommended_finetune": {
+    "steps": 150,
+    "lr": 0.0003,
+    "head_lr": 0.001,
+    "batch": 32,
+    "weight_decay": 0.05,
+    "label_smoothing": 0.1
+  },
+  "source_encoder": "assets/models/doppler_ssl_encoder",
+  "finetune": {
+    "n_clips": 142,
+    "clips_per_class": {
+      "idle": 45,
+      "push": 52,
+      "swipe_left": 45
+    },
+    "device": "webgpu",
+    "hyperparameters": {
+      "steps": 150,
+      "lr": 0.0003,
+      "head_lr": 0.001,
+      "batch": 32,
+      "weight_decay": 0.05,
+      "label_smoothing": 0.1,
+      "seed": 0
+    },
+    "heldout": {
+      "acc": 0.9642857142857143,
+      "n": 28,
+      "per_class": {
+        "idle": 0.8888888888888888,
+        "push": 1.0,
+        "swipe_left": 1.0
+      },
+      "confusion": [
+        [
+          8,
+          0,
+          1
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          0,
+          9
+        ]
+      ],
+      "class_names": [
+        "idle",
+        "push",
+        "swipe_left"
+      ],
+      "n_train": 114
+    }
+  },
+  "head": "cosine",
+  "head_scale": 10.0,
+  "id2label": {
+    "0": "idle",
+    "1": "push",
+    "2": "swipe_left"
+  },
+  "label2id": {
+    "idle": 0,
+    "push": 1,
+    "swipe_left": 2
+  }
+}

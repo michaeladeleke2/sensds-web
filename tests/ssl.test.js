@@ -106,3 +106,22 @@ test('SSL _train: 3 steps on 4 clips give the parameters and batch-norm statisti
   }
   disposeNetwork(net);
 });
+
+// ── prediction (Test tab) with the starter model ──
+import { loadModel, predictSsl, disposeModel } from '../src/test/inference.js';
+
+test('SSL predict_clip: the starter model gives the probabilities the package gives', async () => {
+  const dir = new URL('../assets/models/ssl_starter/', import.meta.url);
+  const b = readFileSync(new URL('model.safetensors.part00', dir));
+  const model = loadModel(tf, { configText: readFileSync(new URL('config.json', dir), 'utf8'), preprocessorText: readFileSync(new URL('preprocessor_config.json', dir), 'utf8'),
+    weights: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) });
+  assert.equal(model.kind, 'ssl');
+  assert.deepEqual(model.classes, ['idle', 'push', 'swipe_left']);
+  for (const c of meta.starter_predict) {
+    const chirpS = 0.0003 * 4.112380411522634 / c.max_speed;
+    const { probs, image } = await predictSsl(tf, model, clip(c.frames), 128, 256, c.frames, chirpS);
+    for (const k of model.classes) assert.ok(Math.abs(probs[k] - c.probs[k]) < 1e-5, `${c.frames} frames ${k}: ${probs[k]} vs ${c.probs[k]}`);
+    assert.equal(image.rgb.length, 128 * 128 * 3);
+  }
+  disposeModel(model);
+});

@@ -136,6 +136,20 @@ def main():
     with torch.no_grad():
         meta["train"]["eval_logits"] = trained(X).tolist()
 
+    # ── predict_clip with the starter model (assets/models/ssl_starter, one part) ──
+    import shutil, tempfile
+    from radar_gesture import load_model, predict_clip
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    starter = ROOT / "assets" / "models" / "ssl_starter"
+    for f in ("config.json", "preprocessor_config.json"):
+        shutil.copy(starter / f, tmp / f)
+    shutil.copy(starter / "model.safetensors.part00", tmp / "model.safetensors")
+    sm = load_model(tmp)
+    meta["starter_predict"] = []
+    for n, ms in ((20, SPEEDS["current"]), (52, SPEEDS["previous"])):
+        _, _, probs = predict_clip(sm, clip(n), input="raw", max_speed=ms, return_probs=True)
+        meta["starter_predict"].append({"frames": n, "max_speed": ms, "probs": probs})
+
     (OUT / "meta.json").write_text(json.dumps(meta))
     print("wrote", OUT, "features", feats.shape, "logits", logits.round(3).tolist())
 

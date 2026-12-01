@@ -21,9 +21,9 @@
 // "Previous radar chirp" reprograms the radar with the chirp the starter
 // model's recordings were made with (0.2 ms; settings.js, radar_session.js);
 // the previous spectrogram then needs no speed stretch.
-// The starter model was trained on spectrograms drawn before the change note,
-// so it is shown that drawing ("Previous spectrogram", on for the starter
-// model, off for a student's own; src/test/previous_picture.js).
+// "Previous spectrogram" (src/test/previous_picture.js) is for ViT models
+// trained on the drawing from before the change note (the earlier starter
+// models); it is hidden for Doppler SSL models, the starter model included.
 
 import { subscribeFrames } from './radar_session.js';
 import { currentJetVmin, currentFrameS, setRadarChirp, getRadarChirp, onRadarChirpChange, CHIRP_CURRENT_S, CHIRP_PREVIOUS_S } from './settings.js';
@@ -321,7 +321,7 @@ async function loadStarter() {
     const { name, files } = await loadStarterModel(text => { if (token === st.loadToken) $('modelLbl').textContent = text; });
     if (token !== st.loadToken) return;              // the student picked their own model meanwhile
     modelName = name;
-    $('previousPicture').checked = true;             // the starter model learned the previous drawing
+    $('previousPicture').checked = false;            // a Doppler SSL model sees the package's own input
     $('modelLbl').textContent = 'Starter model: getting it ready…';
     ensureWorker().postMessage({ type: 'load', files }, [files.weights]);
   } catch (e) { if (token === st.loadToken) onModelLoadError(e.message); }
