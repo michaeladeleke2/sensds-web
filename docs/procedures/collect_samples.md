@@ -15,7 +15,9 @@ Chrome or Edge on a computer (Mac, Windows, Chromebook).
 5. Type the **Student Name** and pick or type a **Gesture Label**.
 6. Set **# Samples** (1 to 100), **Duration (s)** (1 to 10) and **Delay Between Samples (s)** (1 to 10).
 7. Click **Start Batch Collection**. For each sample: "Get ready... 3, 2, 1", then
-   "Perform your gesture NOW!", then "Sample N saved." with the picture on the right.
+   "Perform your gesture NOW!", then "Sample N saved." with the picture on the right. The countdown
+   (3, 2, 1, orange) and GO! (green, with a bar filling as the frames come in) are also shown big over
+   the picture area with "Sample N of M", as in the Maze, so they can be seen from across the room.
 8. Click **Stop** to end early. Samples already saved are kept.
 
 ## What is saved

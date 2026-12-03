@@ -63,22 +63,43 @@ subscribeFrames(cube => { if (worker.collecting) worker.frames.push(cube); });  
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// The countdown and the capture, big over the preview (team feedback: the
+// status line at the bottom was too hard to see while collecting), the way
+// the Maze shows its countdown and GO!
+function overlay(state, { sample = '', big = '', text = '', progress = 0 } = {}) {
+  const el = $('collectOverlay');
+  el.hidden = !state;
+  if (!state) return;
+  el.className = `collect-overlay ${state}`;
+  $('collectOverlaySample').textContent = sample;
+  $('collectOverlayBig').textContent = big;
+  $('collectOverlayText').textContent = text;
+  $('collectOverlayBar').style.width = `${Math.round(Math.min(1, progress) * 100)}%`;
+}
+
 // CaptureWorker.run
 async function runWorker(numSamples, durationS, delayS, numFrames) {
   worker.running = true;
   for (let i = 0; i < numSamples; i++) {
     if (!worker.running) return onStopped();
+    const sample = `Sample ${i + 1} of ${numSamples}`;
     for (let c = Math.trunc(delayS); c > 0; c--) {
       if (!worker.running) return onStopped();
       status(`Get ready... ${c}`, 'countdown');
+      overlay('countdown', { sample, big: String(c), text: 'Get ready…' });
       await sleep(1000);
     }
     worker.frames = [];
     worker.collecting = true;
     status('⬤  Perform your gesture NOW!', 'capturing');
+    overlay('capture', { sample, big: 'GO!', text: 'Do your gesture now!' });
     const deadline = performance.now() + captureTimeoutMs(durationS);
-    while (worker.frames.length < numFrames && worker.running && performance.now() < deadline) await sleep(10);
+    while (worker.frames.length < numFrames && worker.running && performance.now() < deadline) {
+      overlay('capture', { sample, big: 'GO!', text: 'Do your gesture now!', progress: worker.frames.length / numFrames });
+      await sleep(10);
+    }
     worker.collecting = false;
+    overlay(null);
     if (!worker.running) return onStopped();
 
     if (worker.frames.length >= numFrames) {
@@ -129,6 +150,7 @@ function onStopped() { finish(); status(`Stopped. ${batch.collected} samples sav
 function finish() {
   worker.running = false;
   worker.collecting = false;
+  overlay(null);
   $('collectProgress').hidden = true;
   $('startBtn').hidden = false;
   $('stopBtn').hidden = true;
