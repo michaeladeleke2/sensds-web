@@ -22,7 +22,9 @@
 import { LiveProcessorClient } from '../dsp/live_client.js';
 import { LiveSpectrogramPlot } from '../viz/live_plot.js';
 import { subscribeFrames } from './radar_session.js';
-import { currentJetVmin, onReduceNoiseChange } from './settings.js';
+import { currentJetVmin, onReduceNoiseChange, getRadarChirp, CHIRP_CURRENT_S, CHIRP_PREVIOUS_S } from './settings.js';
+import { radarChirpRunning } from './radar_session.js';
+import { loadStarterModel } from '../test/starter_model.js';
 import { canChooseFolder } from '../io/folder.js';
 import { chooseModelFolder } from './model_folder.js';
 import { numFramesFor } from '../collect/capture.js';
@@ -75,6 +77,7 @@ const st = {
   driving: false, barTimer: null,
   proc: null, plot: null, count: 0, dirty: false, live: null,
   classes: [], actions: {},
+  loadToken: 0, starterTried: false, loadingStarter: false,
 };
 const actionsKey = () => `sensds-vex-actions:${st.modelName}`;
 const minInferGapMs = () => (st.backend === 'webgpu' || st.backend === 'webgl' ? 300 : 1500);   // min_infer_gap_s
@@ -194,6 +197,7 @@ async function loadModel() {
   if (!canChooseFolder()) { log('This browser cannot open folders. Use Chrome or Edge on a computer.'); return; }
   const picked = await chooseModelFolder();
   if (!picked) return;
+  st.loadToken += 1;                                 // a starter download still running is dropped
   setModelLabel('Loading…', 'busy');
   $('vexLoadBtn').disabled = true; $('vexStartBtn').disabled = true;
   try {
@@ -202,6 +206,26 @@ async function loadModel() {
     ensureWorker().postMessage({ type: 'load', files }, [files.weights]);
   } catch (e) { onModelLoadError(e.message); }
 }
+// The starter model the Test tab uses (src/test/starter_model.js: idle, push,
+// swipe_left, the Doppler SSL backbone), from the same browser cache, so the
+// workbook's pretrained-model activity can drive the real robot. It loads by
+// itself the first time the tab opens with no model, as on the Test tab.
+async function loadStarter() {
+  if (st.loadingStarter) return;
+  st.loadingStarter = true;
+  const token = ++st.loadToken;
+  $('vexStarterBtn').disabled = true; $('vexStartBtn').disabled = true;
+  setModelLabel('Starter model: loading…', 'busy');
+  try {
+    const { name, files } = await loadStarterModel(text => { if (token === st.loadToken) setModelLabel(text, 'busy'); });
+    if (token !== st.loadToken) return;              // a model folder was picked meanwhile
+    st.modelName = name;
+    setModelLabel('Starter model: getting it ready…', 'busy');
+    ensureWorker().postMessage({ type: 'load', files }, [files.weights]);
+  } catch (e) { if (token === st.loadToken) onModelLoadError(e.message); }
+  finally { st.loadingStarter = false; $('vexStarterBtn').disabled = false; }
+}
+
 function setModelLabel(text, state) { const el = $('vexModelLbl'); el.textContent = text; el.className = `model-lbl ${state}`; }
 function renderActions() {
   let saved = {};
@@ -333,7 +357,8 @@ function runInference(frames, mode, epochFrames = MODEL_FRAMES) {
     return;
   }
   st.inferenceRunning = true; st.pendingMode = mode;
-  st.worker.postMessage({ type: 'predict', id: ++st.reqId, frames, nChirp: N_CHIRP, nSample: N_SAMPLE, jetVmin: currentJetVmin(), epochFrames });
+  const chirpS = (radarChirpRunning() ?? getRadarChirp()) === 'previous' ? CHIRP_PREVIOUS_S : CHIRP_CURRENT_S;   // what these frames were recorded with
+  st.worker.postMessage({ type: 'predict', id: ++st.reqId, frames, nChirp: N_CHIRP, nSample: N_SAMPLE, jetVmin: currentJetVmin(), epochFrames, chirpS });
 }
 
 // _apply_gesture, with the class's chosen action
@@ -393,6 +418,7 @@ export function initVex() {
   $('vexConnectBtn').onclick = onConnect;
   $('vexDisconnectBtn').onclick = onDisconnect;
   $('vexLoadBtn').onclick = loadModel;
+  $('vexStarterBtn').onclick = () => { st.starterTried = true; loadStarter(); };
   $('vexModeSingle').onchange = onModeChanged;
   $('vexModeRs').onchange = onModeChanged;
   $('vexStartBtn').onclick = onStart;
@@ -407,6 +433,8 @@ export function initVex() {
 }
 // Leaving the tab stops a running session (VexAimTab.stop_if_running)
 export function hideVex() { if (st.driving || st.capturing) onStop(); }
-export function showVex() { requestAnimationFrame(() => { if (st.live) st.plot.draw(st.live.history, st.count, st.live.dopplerBins); else st.plot.drawEmpty(); }); }
+export function showVex() {
+  if (!st.starterTried && !st.modelReady) { st.starterTried = true; loadStarter(); }
+  requestAnimationFrame(() => { if (st.live) st.plot.draw(st.live.history, st.count, st.live.dopplerBins); else st.plot.drawEmpty(); }); }
 // For automated checks: pretend a model loaded / a prediction arrived
 export const vexTestHooks = { modelLoaded: onModelLoaded, prediction: (probs, mode = 'single') => onInferenceResult(probs, mode) };

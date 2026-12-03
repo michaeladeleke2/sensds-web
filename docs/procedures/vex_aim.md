@@ -8,7 +8,11 @@ Before you start:
   and the model needs it once to start (the app downloads its maths library).
 - Connect the radar.
 
-1. **Load Model**: pick the trained model folder (models/<name>_vN), as in the Test tab.
+1. **Model**: the **starter model** (idle, push, swipe left; the one the Test tab uses) loads by itself the
+   first time the tab opens with no model, and **Use Starter Model** loads it again. With it, swipe left
+   turns the robot left 30°, push kicks and idle does nothing (the workbook's pretrained-model activity:
+   swipe moves, push kicks, idle nothing); **Class Actions** can change what each gesture does.
+   **Load Model** picks a trained model folder (models/<name>_vN) instead, as in the Test tab.
    **Class Actions** then lists every class of the model with what the robot does for it:
    Nothing, Turn left or right 30°, Move forward or backward (300 mm), Slide left or right,
    Kick (hard, medium or soft), or Stop. Each class starts as the desktop has it (swipe_left
